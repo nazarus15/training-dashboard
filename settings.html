@@ -25,7 +25,17 @@
 label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);font-family:var(--f-data);letter-spacing:.04em;text-transform:uppercase}
 input,textarea,select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;width:100%;text-transform:none;letter-spacing:0}
 textarea{min-height:200px;font-size:14px;line-height:1.5;resize:vertical}
-.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;align-items:end}
+.grid2>label.f{justify-content:flex-end}
+input::placeholder{color:var(--muted);opacity:.75}
+/* вигляд на всю ширину: картки у дві колонки */
+.viewsw{display:flex;gap:4px;align-self:flex-end}
+.viewsw button{font-family:var(--f-data);font-size:11px;letter-spacing:.04em;text-transform:uppercase;padding:5px 10px;border-radius:99px;border:1px solid var(--line);background:var(--panel);color:var(--muted);cursor:pointer}
+.viewsw button[aria-pressed="true"]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+body.wide .wrap{max-width:1240px;display:block;column-count:2;column-gap:22px}
+body.wide .wrap>*{break-inside:avoid;margin-bottom:22px}
+body.wide .wrap>header.top{column-span:all}
+@media (max-width:900px){body.wide .wrap{column-count:1}.viewsw{display:none}}
 .days{display:flex;flex-wrap:wrap;gap:6px}
 .days label{display:flex;align-items:center;gap:4px;font-size:14px;padding:6px 10px;border:1px solid var(--line);border-radius:99px;cursor:pointer;background:var(--bg)}
 .days input{width:auto}
@@ -64,6 +74,14 @@ h3.sub{font-size:17px;margin:4px 0 0}
 <script src="auth.js?v=1795703634"></script>
 </head>
 <body>
+<script>
+// вигляд Налаштувань: вузька колонка або на всю ширину (дві колонки карток); пам'ятається на пристрої
+(() => { const set = v => { document.body.classList.toggle("wide", v === "wide"); document.querySelectorAll("[data-view]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.view === v))); };
+  let v = "narrow"; try { v = localStorage.getItem("td_settings_view") || "narrow"; } catch { }
+  document.body.classList.toggle("wide", v === "wide");
+  document.addEventListener("DOMContentLoaded", () => set(v));
+  document.addEventListener("click", e => { const b = e.target.closest("[data-view]"); if (!b) return; v = b.dataset.view; try { localStorage.setItem("td_settings_view", v); } catch { } set(v); }); })();
+</script>
 <header class="site"><a class="brand" href="./" aria-label="Форма Назара — Огляд"><img src="favicon.svg" alt="" width="22" height="22">Форма Назара</a>
   <nav class="tabs" aria-label="Розділи сайту"><a href="./">Огляд</a><a href="calendar.html">Календар</a><a href="planner.html">Планер</a><a href="strength.html">Силовий журнал</a><a href="records.html">Рекорди</a><a href="settings.html" aria-current="page">Налаштування</a></nav>
 </header>
@@ -73,6 +91,7 @@ h3.sub{font-size:17px;margin:4px 0 0}
       <div class="eyebrow">Форма Назара</div>
       <h1>Налаштування</h1>
     </div>
+    <div class="viewsw" role="group" aria-label="Ширина сторінки"><button type="button" data-view="narrow">Вузько</button><button type="button" data-view="wide">На всю ширину</button></div>
   </header>
 
   <section class="card" id="healthCard">
@@ -143,13 +162,14 @@ h3.sub{font-size:17px;margin:4px 0 0}
 
   <form class="card" id="pwForm" autocomplete="off">
     <h2>Пароль сайту</h2>
-    <p id="recBanner" class="msg ok" hidden>Ти увійшов кодом відновлення. Задай новий пароль: у поле «Поточний» встав той самий код.</p>
+    <p id="recBanner" class="msg ok" hidden>Ти увійшов кодом відновлення. Задай новий пароль: у поле «Поточний пароль» встав той самий код.</p>
     <p>Дані на сайті й у репозиторії зашифровані, пароль їх відкриває. Пристрої, де вже виконано вхід, після зміни пароля лишаються залогіненими. Якщо забудеш пароль, увійди кодом відновлення (нижче) і задай новий.</p>
     <div class="grid2">
-      <label class="f">Поточний пароль або код відновлення<input type="password" id="pwCur" autocomplete="current-password" required></label>
+      <label class="f">Поточний пароль<input type="password" id="pwCur" autocomplete="current-password" placeholder="Підказка: назва додатку на телефоні" required></label>
       <label class="f">Новий пароль<input type="password" id="pwNew" autocomplete="new-password" minlength="8" required></label>
       <label class="f">Новий ще раз<input type="password" id="pwNew2" autocomplete="new-password" minlength="8" required></label>
     </div>
+    <p class="note">Підказка до пароля: назва додатку на телефоні. Замість поточного пароля можна вставити код відновлення.</p>
     <div class="acts"><button class="btn" type="submit" id="pwBtn">Змінити пароль</button><button class="btn ghost" type="button" id="logout">Вийти на цьому пристрої</button><span class="msg" id="pwMsg" role="status"></span></div>
   </form>
 
@@ -157,7 +177,7 @@ h3.sub{font-size:17px;margin:4px 0 0}
     <h2>Код відновлення</h2>
     <p id="recState">Перевіряю…</p>
     <p>Код замінює пароль на екрані входу. Збережи його поза сайтом: у менеджері паролів, нотатках iPhone або на папері. Новий код скасовує попередній.</p>
-    <label class="f">Поточний пароль<input type="password" id="recPw" autocomplete="current-password" required></label>
+    <label class="f">Поточний пароль<input type="password" id="recPw" autocomplete="current-password" placeholder="Підказка: назва додатку на телефоні" required></label>
     <div class="acts"><button class="btn" type="submit" id="recBtn">Створити код</button><span class="msg" id="recMsg" role="status"></span></div>
     <div id="recOut" hidden style="display:flex;flex-direction:column;gap:8px">
       <code id="recCode" style="font-family:var(--f-data);font-size:20px;letter-spacing:.06em;padding:12px;border:1px dashed var(--ink);border-radius:6px;text-align:center;user-select:all;word-break:break-all"></code>
