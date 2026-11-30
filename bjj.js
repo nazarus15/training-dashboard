@@ -55,9 +55,9 @@ window.BJJ = (() => {
     const todayVirtual = !ss.some(s => s.day === t) ? { k: dkey(t), day: t, time: "", min: null, a: null, rec: null, manual: true, draft: true } : null;
     if (!ss.length && !todayVirtual) { box.innerHTML = `<p class="note">Тренувань БЖЖ ще немає.</p>`; return; }
     const unrated = ss.filter(s => !s.rec?.rpe && s.day >= WK.addDays(t, -14));
-    // актуальне: обране вручну → сьогоднішнє → найсвіжіше неоцінене → останнє
+    // актуальне: обране вручну → сьогоднішнє → найсвіжіше неоцінене (2 тижні) → запис на сьогодні
     let cur = ss.find(s => s.k === active) || (active === todayVirtual?.k ? todayVirtual : null)
-      || ss.find(s => s.day === t) || unrated[0] || ss[0] || todayVirtual;
+      || ss.find(s => s.day === t) || unrated[0] || todayVirtual || ss[0];
     const r = cur.rec || {};
     const chips = [...(todayVirtual ? [todayVirtual] : []), ...ss.filter(s => s.day >= WK.addDays(t, -14)).slice(0, 5)]
       .map(s => `<button type="button" class="bj-chip${s.k === cur.k ? " on" : ""}${!s.rec?.rpe && !s.draft ? " need" : ""}" data-pick="${esc(s.k)}">${s.draft ? "Сьогодні" : fs(s.day)}${!s.rec?.rpe && !s.draft ? " •" : ""}</button>`).join("");
