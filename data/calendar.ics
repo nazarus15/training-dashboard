@@ -8,30 +8,8 @@ X-WR-TIMEZONE:Europe/Kyiv
 REFRESH-INTERVAL;VALUE=DURATION:PT6H
 X-PUBLISHED-TTL:PT6H
 BEGIN:VEVENT
-UID:icu-146863152@forma-nazara
-DTSTAMP:20261130T211252Z
-DTSTART;VALUE=DATE:20261031
-DTEND;VALUE=DATE:20261101
-TRANSP:TRANSPARENT
-SUMMARY:Вело · Z2 + темп 2×12 — 2 год
-DESCRIPTION:План: 120 хв · навантаження 94\n\nАеро
- бна база з темповими вставками. Garmin пок
- азує нестачу інтенсивного аеробного на
- вантаження\, а decoupling у темповому заїзді 
- 18.10 був 13\,5% — тому темп короткими блока
- ми посередині\, решта рівна Z2. Пульс у Z2 
- до 140\, у темпі до 155.\nПий 500–750 мл на годи
- ну: вода + 1/4 ч. л. солі + 2 ст. л. цукру чи ме
- ду на пляшку 500 мл. Вуглеводи з 30-ї хвили
- ни.\n\nРозминка\n- 10 хв · плавно 50→65% FTP\nОс
- новна частина\n- 40 хв · 63–70% FTP\nТемп ×2\n- 12
-  хв · 80–85% FTP\n- 6 хв · 60% FTP\nZ2\n- 24 хв · 63–70% FT
- P\nЗаминка\n- 10 хв · 55% FTP\n\nhttps://nazarus15.github.io/t
- raining-dashboard/calendar.html
-END:VEVENT
-BEGIN:VEVENT
 UID:icu-146863096@forma-nazara
-DTSTAMP:20261130T211252Z
+DTSTAMP:20261130T220358Z
 DTSTART;VALUE=DATE:20261101
 DTEND;VALUE=DATE:20261102
 TRANSP:TRANSPARENT
@@ -46,7 +24,7 @@ DESCRIPTION:План: 75 хв · навантаження 47\n\nЛегк
 END:VEVENT
 BEGIN:VEVENT
 UID:icu-155667707@forma-nazara
-DTSTAMP:20261130T211252Z
+DTSTAMP:20261130T220358Z
 DTSTART;VALUE=DATE:20261116
 DTEND;VALUE=DATE:20261117
 TRANSP:TRANSPARENT
@@ -64,7 +42,7 @@ DESCRIPTION:План: 60 хв · навантаження 41\n\nПерш
 END:VEVENT
 BEGIN:VEVENT
 UID:icu-155667708@forma-nazara
-DTSTAMP:20261130T211252Z
+DTSTAMP:20261130T220358Z
 DTSTART;VALUE=DATE:20261118
 DTEND;VALUE=DATE:20261119
 TRANSP:TRANSPARENT
@@ -83,7 +61,7 @@ DESCRIPTION:План: 65 хв · навантаження 63\n\nКлюч
 END:VEVENT
 BEGIN:VEVENT
 UID:icu-155667709@forma-nazara
-DTSTAMP:20261130T211252Z
+DTSTAMP:20261130T220358Z
 DTSTART;VALUE=DATE:20261121
 DTEND;VALUE=DATE:20261122
 TRANSP:TRANSPARENT
@@ -100,7 +78,7 @@ DESCRIPTION:План: 105 хв · навантаження 85\n\nАеро
 END:VEVENT
 BEGIN:VEVENT
 UID:icu-160950910@forma-nazara
-DTSTAMP:20261130T211252Z
+DTSTAMP:20261130T220358Z
 DTSTART;VALUE=DATE:20261129
 DTEND;VALUE=DATE:20261130
 TRANSP:TRANSPARENT
@@ -123,7 +101,7 @@ DESCRIPTION:План: 75 хв · навантаження 52\n\nАеро
 END:VEVENT
 BEGIN:VEVENT
 UID:icu-160950911@forma-nazara
-DTSTAMP:20261130T211252Z
+DTSTAMP:20261130T220358Z
 DTSTART;VALUE=DATE:20261201
 DTEND;VALUE=DATE:20261202
 TRANSP:TRANSPARENT
@@ -143,10 +121,35 @@ DESCRIPTION:План: 71 хв · навантаження 72\n\nКлюч
  ndar.html
 END:VEVENT
 BEGIN:VEVENT
+UID:icu-160950916@forma-nazara
+DTSTAMP:20261130T220358Z
+DTSTART;VALUE=DATE:20261203
+DTEND;VALUE=DATE:20261204
+TRANSP:TRANSPARENT
+SUMMARY:Вело · VO₂max 30/30 — 2×8
+DESCRIPTION:План: 48 хв · навантаження 44\n\nПерш
+ ий вхід в інтенсивність після перерви: 2
+  серії по 8 × (30 с на 115–120% FTP / 30 с легко). К
+ ожен відрізок короткий — пульс підніме
+ ться до верхньої зони поступово\, ближч
+ е до кінця серії. Тримай каденс 95–105 і р
+ івну потужність\, не стартуй ривком. Дих
+ ання глибоке\, без затримки. Напередодн
+ і силове з румунською тягою — якщо ноги
+  важкі або зранку HRV помітно нижче звичн
+ ого\, зроби одну серію або заміни на лег
+ кі 45 хв.\n\nРозминка\n- 12 хв · плавно 50→70% FT
+ P\n- 1 хв · 100% FTP\n- 3 хв · 55% FTP\nSet 1 ×8\n- 30 с · 118%
+  FTP\n- 30 с · 50% FTP\nRecovery\n- 6 хв · 55% FTP\nSet 2 ×8\n- 30
+  с · 118% FTP\n- 30 с · 50% FTP\nЗаминка\n- 10 хв · пла
+ вно 60→45% FTP\n\nhttps://nazarus15.github.io/training-dashboard/ca
+ lendar.html
+END:VEVENT
+BEGIN:VEVENT
 UID:icu-160950913@forma-nazara
-DTSTAMP:20261130T211252Z
-DTSTART;VALUE=DATE:20261204
-DTEND;VALUE=DATE:20261205
+DTSTAMP:20261130T220358Z
+DTSTART;VALUE=DATE:20261205
+DTEND;VALUE=DATE:20261206
 TRANSP:TRANSPARENT
 SUMMARY:Вело · Z2 витривалість — 2 год
 DESCRIPTION:План: 120 хв · навантаження 79\n\nГоло
@@ -164,32 +167,8 @@ DESCRIPTION:План: 120 хв · навантаження 79\n\nГоло
  n\nhttps://nazarus15.github.io/training-dashboard/calendar.html
 END:VEVENT
 BEGIN:VEVENT
-UID:icu-160950916@forma-nazara
-DTSTAMP:20261130T211252Z
-DTSTART;VALUE=DATE:20261206
-DTEND;VALUE=DATE:20261207
-TRANSP:TRANSPARENT
-SUMMARY:Вело · VO₂max 30/30 — 2×8
-DESCRIPTION:План: 48 хв · навантаження 44\n\nПерш
- ий вхід в інтенсивність після перерви: 2
-  серії по 8 × (30 с на 115–120% FTP / 30 с легко). К
- ожен відрізок короткий — пульс підніме
- ться до верхньої зони поступово\, ближч
- е до кінця серії. Тримай каденс 95–105 і р
- івну потужність\, не стартуй ривком. Дих
- ання глибоке\, без затримки. Якщо зранку
-  HRV помітно нижче звичного або ноги післ
- я суботи важкі — зроби одну серію або з
- аміни на легкі 45 хв.\n\nРозминка\n- 12 хв · п
- лавно 50→70% FTP\n- 1 хв · 100% FTP\n- 3 хв · 55% FTP\nSet 
- 1 ×8\n- 30 с · 118% FTP\n- 30 с · 50% FTP\nRecovery\n- 6 хв · 55
- % FTP\nSet 2 ×8\n- 30 с · 118% FTP\n- 30 с · 50% FTP\nЗаминк
- а\n- 10 хв · плавно 60→45% FTP\n\nhttps://nazarus15.github.i
- o/training-dashboard/calendar.html
-END:VEVENT
-BEGIN:VEVENT
 UID:s-2026-11-13@forma-nazara
-DTSTAMP:20261130T211252Z
+DTSTAMP:20261130T220358Z
 DTSTART;VALUE=DATE:20261113
 DTEND;VALUE=DATE:20261114
 TRANSP:TRANSPARENT
@@ -228,7 +207,7 @@ DESCRIPTION:Оціночний час: 60 хв\n\nМета: Легке п
 END:VEVENT
 BEGIN:VEVENT
 UID:s-2026-11-15@forma-nazara
-DTSTAMP:20261130T211252Z
+DTSTAMP:20261130T220358Z
 DTSTART;VALUE=DATE:20261115
 DTEND;VALUE=DATE:20261116
 TRANSP:TRANSPARENT
@@ -259,7 +238,7 @@ DESCRIPTION:Оціночний час: 70 хв\n\nМета: Верх і
 END:VEVENT
 BEGIN:VEVENT
 UID:s-2026-11-17@forma-nazara
-DTSTAMP:20261130T211252Z
+DTSTAMP:20261130T220358Z
 DTSTART;VALUE=DATE:20261117
 DTEND;VALUE=DATE:20261118
 TRANSP:TRANSPARENT
@@ -293,7 +272,7 @@ DESCRIPTION:Оціночний час: 75 хв\n\nМета: Другий
 END:VEVENT
 BEGIN:VEVENT
 UID:s-2026-11-20@forma-nazara
-DTSTAMP:20261130T211252Z
+DTSTAMP:20261130T220358Z
 DTSTART;VALUE=DATE:20261120
 DTEND;VALUE=DATE:20261121
 TRANSP:TRANSPARENT
@@ -325,7 +304,7 @@ DESCRIPTION:Оціночний час: 70 хв\n\nМета: Задня л
 END:VEVENT
 BEGIN:VEVENT
 UID:s-2026-11-25@forma-nazara
-DTSTAMP:20261130T211252Z
+DTSTAMP:20261130T220358Z
 DTSTART;VALUE=DATE:20261125
 DTEND;VALUE=DATE:20261126
 TRANSP:TRANSPARENT
@@ -359,7 +338,7 @@ DESCRIPTION:Оціночний час: 75 хв\n\nМета: Третій
 END:VEVENT
 BEGIN:VEVENT
 UID:s-2026-11-27@forma-nazara
-DTSTAMP:20261130T211252Z
+DTSTAMP:20261130T220358Z
 DTSTART;VALUE=DATE:20261127
 DTEND;VALUE=DATE:20261128
 TRANSP:TRANSPARENT
@@ -390,7 +369,7 @@ DESCRIPTION:Оціночний час: 75 хв\n\nМета: Задня л
 END:VEVENT
 BEGIN:VEVENT
 UID:s-2026-12-01@forma-nazara
-DTSTAMP:20261130T211252Z
+DTSTAMP:20261130T220358Z
 DTSTART;VALUE=DATE:20261130
 DTEND;VALUE=DATE:20261201
 TRANSP:TRANSPARENT
@@ -418,7 +397,7 @@ DESCRIPTION:Оціночний час: 65 хв\n\nМета: Сила + в
 END:VEVENT
 BEGIN:VEVENT
 UID:s-2026-12-03@forma-nazara
-DTSTAMP:20261130T211252Z
+DTSTAMP:20261130T220358Z
 DTSTART;VALUE=DATE:20261202
 DTEND;VALUE=DATE:20261203
 TRANSP:TRANSPARENT
@@ -445,5 +424,35 @@ DESCRIPTION:Оціночний час: 60 хв\n\nМета: Задня л
  о підборіддя (широко) 3x12 @24кг RIR 2\n- Віджи
  мання 3x12 @+15кг RIR 2\n\nhttps://nazarus15.github.io/training-d
  ashboard/strength.html?s=s-2026-12-03
+END:VEVENT
+BEGIN:VEVENT
+UID:s-2026-12-06@forma-nazara
+DTSTAMP:20261130T220358Z
+DTSTART;VALUE=DATE:20261206
+DTEND;VALUE=DATE:20261207
+TRANSP:TRANSPARENT
+SUMMARY:Силове · Сила В — верх і кор
+DESCRIPTION:Оціночний час: 70 хв\n\nМета: Верх і 
+ кор без ніг — день після 2-годинного заї
+ зду\, тож ноги відпочивають. Тільки гирі
+  й турнік. Запас 2–3 повтори\, без затрим
+ ки дихання. Пов'язка від поту.\n\nРозминк
+ а 6 хв\n- Скапулярні підтягування — 2x8\n- В
+ іджимання — 1x10\n- Гало з гирею — 2x5 на бі
+ к\n\nA відп 2хв\n- Підтягування нейтральни
+ м або прямим хватом 4x6 @+12кг RIR 2 // 15.11: +10×7
+ –8.\n- Жим гирі стоячи однією рукою 4x5/бік
+  @24кг RIR 2 // 15.11 був один підхід 24×6 — тепе
+ р усі робочі.\n\nB відп 90с\n- Тяга гирі в на
+ хилі однією рукою 3x12/бік @30кг RIR 2 // Пауза
+  1 с вгорі.\n- Віджимання з паузою внизу 3x1
+ 0 @+15кг RIR 2\n\nC відп 60с\n- Тяга гирі до підбо
+ ріддя (широко) 3x12 @30кг RIR 2 // Лікті до рівн
+ я плечей\, не вище.\n- Згинання з гирею на 
+ біцепс 3x8 @16кг RIR 2 // 15.11: 7\, 6\, 6 — цього раз
+ у всі 8.\n\nКоло 2x відп 1хв\n- Вис на турніку
+  60с\n- Hollow body 30с\n- Перенесення гирі в одні
+ й руці (suitcase carry) 40с/бік @30кг\n\nhttps://nazarus15.gi
+ thub.io/training-dashboard/strength.html?s=s-2026-12-06
 END:VEVENT
 END:VCALENDAR
