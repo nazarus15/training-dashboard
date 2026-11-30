@@ -9,7 +9,7 @@ REFRESH-INTERVAL;VALUE=DURATION:PT6H
 X-PUBLISHED-TTL:PT6H
 BEGIN:VEVENT
 UID:icu-146863152@forma-nazara
-DTSTAMP:20261130T080626Z
+DTSTAMP:20261130T211252Z
 DTSTART;VALUE=DATE:20261031
 DTEND;VALUE=DATE:20261101
 TRANSP:TRANSPARENT
@@ -31,7 +31,7 @@ DESCRIPTION:План: 120 хв · навантаження 94\n\nАеро
 END:VEVENT
 BEGIN:VEVENT
 UID:icu-146863096@forma-nazara
-DTSTAMP:20261130T080626Z
+DTSTAMP:20261130T211252Z
 DTSTART;VALUE=DATE:20261101
 DTEND;VALUE=DATE:20261102
 TRANSP:TRANSPARENT
@@ -46,7 +46,7 @@ DESCRIPTION:План: 75 хв · навантаження 47\n\nЛегк
 END:VEVENT
 BEGIN:VEVENT
 UID:icu-155667707@forma-nazara
-DTSTAMP:20261130T080626Z
+DTSTAMP:20261130T211252Z
 DTSTART;VALUE=DATE:20261116
 DTEND;VALUE=DATE:20261117
 TRANSP:TRANSPARENT
@@ -64,7 +64,7 @@ DESCRIPTION:План: 60 хв · навантаження 41\n\nПерш
 END:VEVENT
 BEGIN:VEVENT
 UID:icu-155667708@forma-nazara
-DTSTAMP:20261130T080626Z
+DTSTAMP:20261130T211252Z
 DTSTART;VALUE=DATE:20261118
 DTEND;VALUE=DATE:20261119
 TRANSP:TRANSPARENT
@@ -83,7 +83,7 @@ DESCRIPTION:План: 65 хв · навантаження 63\n\nКлюч
 END:VEVENT
 BEGIN:VEVENT
 UID:icu-155667709@forma-nazara
-DTSTAMP:20261130T080626Z
+DTSTAMP:20261130T211252Z
 DTSTART;VALUE=DATE:20261121
 DTEND;VALUE=DATE:20261122
 TRANSP:TRANSPARENT
@@ -100,7 +100,7 @@ DESCRIPTION:План: 105 хв · навантаження 85\n\nАеро
 END:VEVENT
 BEGIN:VEVENT
 UID:icu-160950910@forma-nazara
-DTSTAMP:20261130T080626Z
+DTSTAMP:20261130T211252Z
 DTSTART;VALUE=DATE:20261129
 DTEND;VALUE=DATE:20261130
 TRANSP:TRANSPARENT
@@ -123,7 +123,7 @@ DESCRIPTION:План: 75 хв · навантаження 52\n\nАеро
 END:VEVENT
 BEGIN:VEVENT
 UID:icu-160950911@forma-nazara
-DTSTAMP:20261130T080626Z
+DTSTAMP:20261130T211252Z
 DTSTART;VALUE=DATE:20261201
 DTEND;VALUE=DATE:20261202
 TRANSP:TRANSPARENT
@@ -144,7 +144,7 @@ DESCRIPTION:План: 71 хв · навантаження 72\n\nКлюч
 END:VEVENT
 BEGIN:VEVENT
 UID:icu-160950913@forma-nazara
-DTSTAMP:20261130T080626Z
+DTSTAMP:20261130T211252Z
 DTSTART;VALUE=DATE:20261204
 DTEND;VALUE=DATE:20261205
 TRANSP:TRANSPARENT
@@ -165,7 +165,7 @@ DESCRIPTION:План: 120 хв · навантаження 79\n\nГоло
 END:VEVENT
 BEGIN:VEVENT
 UID:icu-160950916@forma-nazara
-DTSTAMP:20261130T080626Z
+DTSTAMP:20261130T211252Z
 DTSTART;VALUE=DATE:20261206
 DTEND;VALUE=DATE:20261207
 TRANSP:TRANSPARENT
@@ -189,7 +189,7 @@ DESCRIPTION:План: 48 хв · навантаження 44\n\nПерш
 END:VEVENT
 BEGIN:VEVENT
 UID:s-2026-11-13@forma-nazara
-DTSTAMP:20261130T080626Z
+DTSTAMP:20261130T211252Z
 DTSTART;VALUE=DATE:20261113
 DTEND;VALUE=DATE:20261114
 TRANSP:TRANSPARENT
@@ -228,7 +228,7 @@ DESCRIPTION:Оціночний час: 60 хв\n\nМета: Легке п
 END:VEVENT
 BEGIN:VEVENT
 UID:s-2026-11-15@forma-nazara
-DTSTAMP:20261130T080626Z
+DTSTAMP:20261130T211252Z
 DTSTART;VALUE=DATE:20261115
 DTEND;VALUE=DATE:20261116
 TRANSP:TRANSPARENT
@@ -259,7 +259,7 @@ DESCRIPTION:Оціночний час: 70 хв\n\nМета: Верх і
 END:VEVENT
 BEGIN:VEVENT
 UID:s-2026-11-17@forma-nazara
-DTSTAMP:20261130T080626Z
+DTSTAMP:20261130T211252Z
 DTSTART;VALUE=DATE:20261117
 DTEND;VALUE=DATE:20261118
 TRANSP:TRANSPARENT
@@ -293,7 +293,7 @@ DESCRIPTION:Оціночний час: 75 хв\n\nМета: Другий
 END:VEVENT
 BEGIN:VEVENT
 UID:s-2026-11-20@forma-nazara
-DTSTAMP:20261130T080626Z
+DTSTAMP:20261130T211252Z
 DTSTART;VALUE=DATE:20261120
 DTEND;VALUE=DATE:20261121
 TRANSP:TRANSPARENT
@@ -325,7 +325,7 @@ DESCRIPTION:Оціночний час: 70 хв\n\nМета: Задня л
 END:VEVENT
 BEGIN:VEVENT
 UID:s-2026-11-25@forma-nazara
-DTSTAMP:20261130T080626Z
+DTSTAMP:20261130T211252Z
 DTSTART;VALUE=DATE:20261125
 DTEND;VALUE=DATE:20261126
 TRANSP:TRANSPARENT
@@ -359,7 +359,7 @@ DESCRIPTION:Оціночний час: 75 хв\n\nМета: Третій
 END:VEVENT
 BEGIN:VEVENT
 UID:s-2026-11-27@forma-nazara
-DTSTAMP:20261130T080626Z
+DTSTAMP:20261130T211252Z
 DTSTART;VALUE=DATE:20261127
 DTEND;VALUE=DATE:20261128
 TRANSP:TRANSPARENT
@@ -390,12 +390,12 @@ DESCRIPTION:Оціночний час: 75 хв\n\nМета: Задня л
 END:VEVENT
 BEGIN:VEVENT
 UID:s-2026-12-01@forma-nazara
-DTSTAMP:20261130T080626Z
+DTSTAMP:20261130T211252Z
 DTSTART;VALUE=DATE:20261130
 DTEND;VALUE=DATE:20261201
 TRANSP:TRANSPARENT
 SUMMARY:Силове · Сила А — жим + присід
-DESCRIPTION:Оціночний час: 75 хв\n\nМета: Сила + в
+DESCRIPTION:Оціночний час: 65 хв\n\nМета: Сила + в
  ело-тиждень. Жим і присід з однією вагою
  \, запас 2 повтори\, без затримки дихання.
   Якщо 25.11 усі 4×5 по 75 кг пройшли чисто — 
@@ -413,20 +413,18 @@ DESCRIPTION:Оціночний час: 75 хв\n\nМета: Сила + в
  на станку.\n- Тяга гирі в нахилі однією р
  укою 3x12/бік @24кг RIR 2\n\nC відп 90с\n- Тяга шта
  нги в нахилі 4x8 @55кг RIR 2\n- Віджимання на б
- русах або від лавки 3x10 @+20кг RIR 2\n\nКоло 2x 
- відп 1хв\n- Вис на турніку 60с\n- Dead bug 2x10/бі
- к\n\nhttps://nazarus15.github.io/training-dashboard/strength.html?s=s-2
- 026-12-01
+ русах або від лавки 3x10 @+20кг RIR 2\n\nhttps://nazar
+ us15.github.io/training-dashboard/strength.html?s=s-2026-12-01
 END:VEVENT
 BEGIN:VEVENT
 UID:s-2026-12-03@forma-nazara
-DTSTAMP:20261130T080626Z
+DTSTAMP:20261130T211252Z
 DTSTART;VALUE=DATE:20261202
 DTEND;VALUE=DATE:20261203
 TRANSP:TRANSPARENT
 SUMMARY:Силове · Сила Б — задня ланка (помір
  но)
-DESCRIPTION:Оціночний час: 75 хв\n\nМета: Задня л
+DESCRIPTION:Оціночний час: 60 хв\n\nМета: Задня л
  анка помірно — у суботу 2 години на стан
  ку\, тому запас 3 повтори і румунська тро
  хи легша\, ніж 27.11. Жим стоячи і тяги — на
@@ -438,15 +436,14 @@ DESCRIPTION:Оціночний час: 75 хв\n\nМета: Задня л
  рею — 1x10\n- Румунська тяга: 50 кг ×8\, 70 кг ×
  5 — 2 підходи\n\nA відп 2хв30с\n- Румунська т
  яга зі штангою 4x6 @85кг RIR 3 // Легше\, ніж у 
- п'ятницю\, — бережемо ноги на суботу.\n- П
- ідтягування широким хватом 4x6 @+8кг RIR 2\n\n
- B відп 2хв\n- Жим штанги стоячи 4x6 @42\,5кг RIR 
- 2 // Якщо 27.11 пройшли всі 4×6 — сьогодні 4×7
- .\n- Болгарський присід з гирями 3x8/бік @2x1
- 6кг RIR 3\n\nC відп 60с\n- Тяга гирі до підборі
- ддя (широко) 3x12 @24кг RIR 2\n- Віджимання 3x12 @+
- 15кг RIR 2\n\nКоло 2x відп 1хв\n- Фермерська хо
- да 45с @2x24кг\n- Бокова планка 40с/бік\n\nhttps://
- nazarus15.github.io/training-dashboard/strength.html?s=s-2026-12-03
+ п'ятницю\, — бережемо ноги на п'ятницю (2 
+ год Z2).\n- Підтягування широким хватом 4x6 
+ @+8кг RIR 2\n\nB відп 2хв\n- Жим штанги стоячи 4x
+ 6 @42\,5кг RIR 2 // Якщо 27.11 пройшли всі 4×6 — сь
+ огодні 4×7.\n- Болгарський присід з гирям
+ и 3x8/бік @2x16кг RIR 3\n\nC відп 60с\n- Тяга гирі д
+ о підборіддя (широко) 3x12 @24кг RIR 2\n- Віджи
+ мання 3x12 @+15кг RIR 2\n\nhttps://nazarus15.github.io/training-d
+ ashboard/strength.html?s=s-2026-12-03
 END:VEVENT
 END:VCALENDAR
