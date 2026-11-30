@@ -67,9 +67,7 @@ window.DX = (() => {
 
     // журнал БЖЖ і зважування з сайту (bjj.js, weight.js)
     const aById = Object.fromEntries(rowsToObj(A).map(a => [String(a.id || a.date), a]));
-    // ключ «bjj:<id активності>» або «bjj:d:<дата>» (записано до синхронізації; береться, якщо в той день немає запису за id)
-    const bjjDay = d => Object.values(aById).find(x => (x.type === "BJJ" || /mixed martial|бжж|bjj|jiu/i.test(x.name || "")) && day(x.date) === d && x.moving >= 900);
-    const bjj = Object.entries(logs).filter(([k, v]) => k.startsWith("bjj:") && v && !v.deleted).map(([k, v]) => { const byD = k.startsWith("bjj:d:"), a = byD ? bjjDay(k.slice(6)) : aById[k.slice(4)]; if (byD && a && logs["bjj:" + (a.id || a.date)] && !logs["bjj:" + (a.id || a.date)].deleted) return null; const min = a?.moving ? Math.round(a.moving / 60) : +v.min || null; return clean({ date: a ? day(a.date) : byD ? k.slice(6) : null, min, rpe: v.rpe, sRPE: v.rpe && min ? v.rpe * min : null, rounds: v.rounds, note: v.note, avgHr: a?.avgHr, loadIntervals: a?.load }); }).filter(b => b && b.date && inP(b.date)).sort((a, b) => a.date < b.date ? -1 : 1);
+    const bjj = Object.entries(logs).filter(([k, v]) => k.startsWith("bjj:") && v && !v.deleted).map(([k, v]) => { const a = aById[k.slice(4)]; const min = a?.moving ? Math.round(a.moving / 60) : null; return clean({ date: a ? day(a.date) : null, min, rpe: v.rpe, sRPE: v.rpe && min ? v.rpe * min : null, rounds: v.rounds, note: v.note, avgHr: a?.avgHr, loadIntervals: a?.load }); }).filter(b => b.date && inP(b.date)).sort((a, b) => a.date < b.date ? -1 : 1);
     const weights = Object.entries(logs).filter(([k, v]) => k.startsWith("w:") && v?.kg && !v.deleted && inP(k.slice(2))).map(([k, v]) => ({ date: k.slice(2), kg: v.kg })).sort((a, b) => a.date < b.date ? -1 : 1);
 
     const today = WK.today();
