@@ -228,10 +228,6 @@ td .nm{font-family:var(--f-body)}
 .ftpc{border-left:4px solid var(--grey)}
 .ftpc-good{border-left-color:var(--good)} .ftpc-warn{border-left-color:var(--warn)} .ftpc-bad{border-left-color:var(--bad)}
 .ftpc-h{margin:0;font-size:15px;line-height:1.4}
-.ftpc-g{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:10px 28px;align-items:start}
-.ftpc-t{display:flex;flex-direction:column;gap:8px}
-.ftpc dd small{display:block;font-size:11px;margin-top:1px}
-@media (max-width:760px){.ftpc-g{grid-template-columns:minmax(0,1fr)}}
 
 /* ранні сигнали */
 .hw-banner{padding:10px 14px;border-radius:6px;border:1px solid var(--line);border-left:4px solid var(--warn);background:color-mix(in srgb,var(--warn) 10%,var(--panel));font-size:14px;line-height:1.45}
@@ -420,7 +416,7 @@ footer p{margin:0;max-width:90ch}
         <dl class="kv" id="models"></dl>
         <p class="note" id="ftpNote"></p>
       </div>
-      <div data-blk="c:перевірка-ftp" data-name="Перевірка FTP" class="card full" id="ftpCheck"></div>
+      <div data-blk="c:перевірка-ftp" data-name="Перевірка FTP" class="card" id="ftpCheck"></div>
       <div data-blk="c:вага-і-вт-кг" data-name="Вага і Вт/кг" class="card full">
         <h3>Вага і Вт/кг</h3>
         <div class="per" id="wtPer" role="group" aria-label="Період"></div>
