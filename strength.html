@@ -172,7 +172,7 @@ button.day:hover{background:var(--soft)}
 .tform{flex-direction:row;flex-wrap:wrap;align-items:flex-end}
 .mgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
 .f2{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);font-family:var(--f-data);text-transform:uppercase;letter-spacing:.04em}
-.f2 input,.f2 textarea{font:inherit;font-size:16px;text-transform:none;letter-spacing:0;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;width:100%}
+.f2 input,.f2 textarea,.f2 select{font:inherit;font-size:16px;text-transform:none;letter-spacing:0;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;width:100%}
 .btn.danger{background:transparent;color:var(--bad);border-color:var(--line)}
 .gnp{display:flex;flex-direction:column;gap:6px;border:1px solid var(--warn);border-radius:6px;padding:10px 12px;background:color-mix(in srgb,var(--warn) 7%,var(--panel));font-size:14px}
 .gnp .row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
@@ -232,6 +232,30 @@ button.day:hover{background:var(--soft)}
 .round .check{height:auto;align-self:stretch;min-height:40px}
 .round.is-done .rset .field input{opacity:.7}
 @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+
+/* словник вправ */
+#exWrap .btn-link{background:none;border:none;padding:0;color:var(--accent);font:inherit;font-size:13px;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+#exQ{flex:1;min-width:180px;font:inherit;font-size:14px;padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink)}
+.exlist{display:flex;flex-direction:column;gap:6px}
+.exg{border:1px solid var(--line);border-radius:6px;padding:8px 10px;background:var(--panel)}
+.exg summary{cursor:pointer;font-weight:600;font-size:14px}
+.exg ul{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column}
+.exg li{padding:8px 0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:4px}
+.exl-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;font-size:14px}
+.exl-h .btn-link{margin-left:auto;font-size:13px}
+.exl-m{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:12px}
+.exm{font-size:11px;padding:2px 7px;border-radius:99px;background:color-mix(in srgb,var(--accent) 10%,transparent);color:var(--ink)}
+.exl-s{font-size:12px}
+.extag{font-family:var(--f-data);font-size:10px;text-transform:uppercase;letter-spacing:.05em;padding:1px 6px;border-radius:99px;border:1px solid var(--line);color:var(--muted)}
+.exunk{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;font-size:13px;padding:8px 10px;border-radius:6px;background:color-mix(in srgb,var(--warn) 10%,transparent)}
+.exform{display:flex;flex-direction:column;gap:10px;border:1px solid var(--ink);border-radius:6px;padding:12px;background:var(--panel)}
+.exform h3{margin:0;font-size:16px}
+.exform fieldset{border:none;margin:0;padding:0}
+.exform legend{font-size:12px;color:var(--muted);margin-bottom:4px}
+.excs{display:flex;flex-wrap:wrap;gap:6px}
+.exc{display:flex;align-items:center;gap:5px;font-size:13px;padding:4px 9px;border:1px solid var(--line);border-radius:99px;cursor:pointer}
+.exc input{width:auto;margin:0}
+.exc:has(input:checked){background:var(--ink);color:var(--panel);border-color:var(--ink)}
 </style>
 <link rel="stylesheet" href="workout.css?v=1795703634">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
@@ -291,6 +315,15 @@ button.day:hover{background:var(--soft)}
     <p class="muted" id="progNote" style="margin:0;font-size:12px"></p>
   </section>
 
+  <section id="exWrap" class="prog-sec">
+    <h2>Словник вправ</h2>
+    <p class="muted" style="margin:0;font-size:13px">Сайт зводить різні написання однієї вправи до однієї назви — за нею рахуються «минулого разу», рекорди, прогрес і об'єм на групи м'язів. Вправа з тренування шукається за синонімами; якщо збігу немає, вона потрапляє в «Не в словнику» і на м'язи не рахується. Тут можна додати свою вправу, змінити назву, категорію, м'язи (основний — 1 підхід, допоміжний — 0,5) або додати синоніми.</p>
+    <div class="prog-bar"><input id="exQ" type="search" placeholder="Пошук: назва, синонім або м'яз" aria-label="Пошук вправи"><button type="button" class="btn ghost" id="exNew">+ Нова вправа</button></div>
+    <div id="exUnk"></div>
+    <form id="exForm" class="exform" hidden autocomplete="off"></form>
+    <div id="exList" class="exlist"></div>
+  </section>
+
 </div>
 
 <div class="timer" id="timer" hidden role="timer" aria-live="off">
@@ -304,5 +337,6 @@ button.day:hover{background:var(--soft)}
 <script src="strength.js?v=1795703634"></script>
 <script src="strength-progress.js?v=1795703634"></script>
 <script src="strength-volume.js?v=1795703634"></script>
+<script src="exercises-editor.js?v=1"></script>
 </body>
 </html>
