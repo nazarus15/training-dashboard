@@ -30,8 +30,8 @@
       }, { x: done[0], sc: -1 }).x;
       const h = p.hist.find(z => z.date === s.date);
       const row = { date: s.date, impl, best, e1: e1ok ? EX.e1rm(load(best), +best.r) : null, top: load(best), reps: +best.r, secs: ex.type === "time" ? Math.max(...done.map(x => +x.r || 0)) : null,
-        maxW: ["weight", "kb"].includes(ex.type) ? Math.max(...done.map(load)) : null, ton: ["weight", "kb"].includes(ex.type) ? done.reduce((t, x) => t + load(x) * (+x.r || 0), 0) : null, totalReps: done.reduce((t, x) => t + (+x.r || 0), 0), sets: done.length };
-      if (h) { const mw = Math.max(h.maxW || 0, row.maxW || 0) || null; if ((row.e1 ?? row.top) > (h.e1 ?? h.top)) Object.assign(h, row, { ton: (h.ton || 0) + (row.ton || 0) }); else h.ton = (h.ton || 0) + (row.ton || 0); h.maxW = mw; }
+        ton: ["weight", "kb"].includes(ex.type) ? done.reduce((t, x) => t + load(x) * (+x.r || 0), 0) : null, totalReps: done.reduce((t, x) => t + (+x.r || 0), 0), sets: done.length };
+      if (h) { if ((row.e1 ?? row.top) > (h.e1 ?? h.top)) Object.assign(h, row, { ton: (h.ton || 0) + (row.ton || 0) }); else h.ton = (h.ton || 0) + (row.ton || 0); }
       else p.hist.push(row);
     }
     return by;
@@ -53,19 +53,16 @@
     const [mName, mf, mShort, mU] = metricOf(p), vals = hs.map(mf), u = mU ? " " + mU : "";
     const first = vals.find(v => v != null), last = [...vals].reverse().find(v => v != null), best = Math.max(...vals.filter(v => v != null));
     const d = first != null && last != null && hs.length > 1 ? last - first : null;
-    $("progSum").innerHTML = hs.length ? `<span>${mShort} зараз <b class="num">${kg(last ?? 0)}</b>${u}</span><span>рекорд <b class="num">${kg(best)}</b>${u}</span>${mShort === "1ПМ" && hs.some(h => h.maxW) ? `<span>найбільша вага <b class="num">${kg(Math.max(...hs.map(h => h.maxW || 0)))}</b> кг</span>` : ""}${d != null ? `<span class="${d > 0 ? "up" : d < 0 ? "down" : ""}">${d > 0 ? "+" : ""}${kg(d)}${u} за період</span>` : ""}<span class="muted">${hs.length} ${hs.length % 10 >= 1 && hs.length % 10 <= 4 && !(hs.length % 100 >= 11 && hs.length % 100 <= 14) ? "тренування" : "тренувань"}</span>` : `<span class="muted">За цей період записів немає.</span>`;
+    $("progSum").innerHTML = hs.length ? `<span>${mShort} зараз <b class="num">${kg(last ?? 0)}</b>${u}</span><span>рекорд <b class="num">${kg(best)}</b>${u}</span>${d != null ? `<span class="${d > 0 ? "up" : d < 0 ? "down" : ""}">${d > 0 ? "+" : ""}${kg(d)}${u} за період</span>` : ""}<span class="muted">${hs.length} ${hs.length % 10 >= 1 && hs.length % 10 <= 4 && !(hs.length % 100 >= 11 && hs.length % 100 <= 14) ? "тренування" : "тренувань"}</span>` : `<span class="muted">За цей період записів немає.</span>`;
     $("progTbl").innerHTML = hs.length ? `<thead><tr><th>Дата</th><th>Найкращий підхід</th><th>${p.hist.some(h => h.e1) ? "1ПМ" : "Підходів"}</th><th>Тоннаж</th></tr></thead><tbody>${hs.slice(-8).reverse().map(h => `<tr><td class="num">${fd(h.date)}</td><td class="num">${esc(setTxt(p, h))}</td><td class="num">${h.e1 ? kg(Math.round(h.e1 * 10) / 10) + " кг" : h.sets}</td><td class="num">${h.ton ? Math.round(h.ton) + " кг" : "—"}</td></tr>`).join("")}</tbody>` : "";
     $("progNote").textContent = p.hist.some(h => h.e1) ? "1ПМ — оцінка максимуму на один повтор за найкращим підходом (формула Еплі, 1–12 повторів). Росте і від ваги, і від повторів: зручно порівнювати тренування з різними схемами." : p.type === "time" ? "Найдовше утримання за тренування." : p.type === "bw" ? "Сума повторів у виконаних підходах." : "Найбільша вага за тренування; для махів і перенесень 1ПМ не рахується.";
     if (typeof Chart === "undefined") { $("progChart").parentElement.hidden = true; return; }
     const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
     chart?.destroy();
     const hasTon = hs.some(h => h.ton);
-    // найбільша вага за тренування — окрема лінія поруч з 1ПМ (у кг, та сама вісь)
-    const showMax = mU === "кг" && mShort !== "найбільша вага" && hs.some(h => h.maxW);
     chart = new Chart($("progChart"), {
       data: { labels: hs.map(h => fd(h.date)), datasets: [
         { type: "line", label: mName, data: vals, borderColor: css("--accent"), backgroundColor: css("--accent"), borderWidth: 2.5, pointRadius: 4, tension: .25, spanGaps: true, yAxisID: "y", order: 1 },
-        ...(showMax ? [{ type: "line", label: "Найбільша вага, кг", data: hs.map(h => h.maxW), borderColor: css("--accent-2") || "#c63", backgroundColor: css("--accent-2") || "#c63", borderWidth: 2, borderDash: [5, 4], pointRadius: 3, pointStyle: "rectRot", stepped: false, tension: 0, spanGaps: true, yAxisID: "y", order: 1 }] : []),
         ...(hasTon ? [{ type: "bar", label: "Тоннаж, кг", data: hs.map(h => h.ton ? Math.round(h.ton) : null), backgroundColor: css("--line"), yAxisID: "t", order: 2 }] : []),
       ] },
       options: { responsive: true, maintainAspectRatio: false, interaction: { mode: "index", intersect: false }, plugins: { legend: { labels: { boxWidth: 10, font: { size: 11 } } } },
