@@ -32,7 +32,7 @@ window.EX = (() => {
     { id: "good_morning", name: "Нахили зі штангою (good morning)", rx: /good ?morning|нахил.{0,8}штанг/, cat: "hinge", m: [["hams", "glutes"], ["back"]] },
     { id: "back_ext", name: "Гіперекстензія", rx: /гіперекст|hyperext/, cat: "hinge", m: [["glutes", "hams"], ["back"]] },
     // жими
-    { id: "bench", name: "Жим лежачи", rx: /жим.{0,14}лежач|bench/, cat: "push", m: [["chest", "triceps"], ["shoulders"]] },
+    { id: "bench", name: "Жим лежачи", rx: /жим.{0,6}лежач|bench/, cat: "push", m: [["chest", "triceps"], ["shoulders"]] },
     { id: "kb_press", name: "Жим гирі стоячи однією рукою", rx: /жим.{0,8}гир/, cat: "push", m: [["shoulders", "triceps"], ["core"]] },
     { id: "ohp", name: "Жим штанги стоячи", rx: /жим.{0,8}штанг.{0,8}стоя|армійськ|overhead press|\bohp\b/, cat: "push", m: [["shoulders", "triceps"], ["core"]] },
     { id: "dips", name: "Віджимання на брусах або від лавки", rx: /брус|dips|віджиман.{0,6}від лавки/, cat: "push", m: [["chest", "triceps"], ["shoulders"]] },
@@ -69,24 +69,7 @@ window.EX = (() => {
     { id: "farmer", name: "Фермерська хода", rx: /фермер|farmer|перенесення гир/, cat: "carry", fx: "core", m: [["grip", "core"], ["back"]] },
     { id: "hang", name: "Вис на турніку", rx: /вис на|dead ?hang/, cat: "carry", m: [["grip"], ["back"]] },
   ];
-  // Зміни з Силового журналу → «Словник вправ»: settings.json (гілка journal) → exercises { edit: {id: {...}}, custom: [...] }.
-  // edit змінює назву, категорію, м'язи вбудованої вправи і додає синоніми; custom — нові вправи (перевіряються першими).
-  // Синоніми — звичайний текст: збіг, якщо назва в тренуванні містить його.
-  const BUILTIN = LIST.map(e => ({ ...e, m: e.m.map(a => [...a]) }));
-  const escRx = t => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const synRx = syn => (syn || []).map(x => String(x).toLowerCase().trim()).filter(Boolean).map(escRx).join("|");
-  function overrides() { try { return JSON.parse(localStorage.getItem("td_settings_cache") || "null")?.exercises || null; } catch { return null; } }
-  function applyOverrides(o) {
-    LIST.length = 0;
-    for (const c of o?.custom || []) { const r = synRx([c.name, ...(c.syn || [])]); if (r) LIST.push({ id: c.id, name: c.name, rx: new RegExp(r), syn: c.syn || [], cat: c.cat || "other", m: c.m || [[], []], fx: c.fx, custom: true }); }
-    for (const b of BUILTIN) {
-      const e = o?.edit?.[b.id]; if (!e) { LIST.push({ ...b }); continue; }
-      const extra = synRx(e.syn);
-      LIST.push({ ...b, name: e.name || b.name, cat: e.cat || b.cat, m: e.m || b.m, syn: e.syn || [], rx: extra ? new RegExp(`${extra}|${b.rx.source}`) : b.rx, edited: true });
-    }
-  }
-  applyOverrides(overrides());
-  const BY = {}; const reindex = () => { for (const k in BY) delete BY[k]; LIST.forEach(e => BY[e.id] = e); }; reindex();
+  const BY = Object.fromEntries(LIST.map(e => [e.id, e]));
   const norm = s => String(s || "").toLowerCase().replace(/[ʼ’']/g, "'").replace(/\s+/g, " ").trim();
   // запасна категорія для вправ поза словником (як було раніше в Рекордах)
   const CAT_RX = [["core", /планк|турецьк|прес|підйом.{0,4}ніг|паллоф|dead ?bug|hollow|скручув/], ["carry", /фермер|carry|перенес|вис /], ["power", /мах|ривок|поштовх|стриб|swing|jump|кидок/],
@@ -113,8 +96,5 @@ window.EX = (() => {
   }
   // орієнтовний одноповторний максимум (формула Еплі); лише для 1–12 повторів, далі оцінка ненадійна
   const e1rm = (kg, reps) => !kg || !reps || reps > 12 ? null : reps === 1 ? kg : kg * (1 + reps / 30);
-  // перечитати зміни (після збереження в редакторі)
-  function reload(o) { applyOverrides(o === undefined ? overrides() : o); reindex(); cache.clear(); }
-  const builtin = id => BUILTIN.find(b => b.id === id) || null;
-  return { LIST, BY, MUSCLES, CATS, canon, reload, builtin, slug, implements: implCount, muscleSets, e1rm, catName: id => (CATS.find(c => c[0] === id) || CATS.at(-1))[1] };
+  return { LIST, BY, MUSCLES, CATS, canon, implements: implCount, muscleSets, e1rm, catName: id => (CATS.find(c => c[0] === id) || CATS.at(-1))[1] };
 })();
