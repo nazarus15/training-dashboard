@@ -61,7 +61,7 @@ window.CALB = (() => {
     if (document.getElementById("cbView")) return;
     const nav = document.querySelector(".mbar .nav"); if (!nav) return;
     const box = document.createElement("div"); box.className = "cb-view"; box.id = "cbView"; box.setAttribute("role", "group"); box.setAttribute("aria-label", "Вигляд календаря");
-    box.innerHTML = `<button type="button" data-v="weeks">Тижні</button><button type="button" data-v="month" title="Новий вигляд у тестовому режимі">Місяць<sup>β</sup></button>`;
+    box.innerHTML = `<button type="button" data-v="weeks">Тижні</button><button type="button" data-v="month">Місяць</button>`;
     nav.after(box);
     const sync = () => box.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", (b.dataset.v === "month") === on()));
     box.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; set(b.dataset.v); sync(); rerender(); });
