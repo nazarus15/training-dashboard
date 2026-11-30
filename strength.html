@@ -85,6 +85,14 @@ nav.tabs a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .vb.hi,.vol-legend i.hi,.vbars i.hi{background:color-mix(in srgb,var(--warn) 45%,transparent)}
 .vbars{position:relative;display:flex;align-items:flex-end;gap:3px;height:34px;min-width:72px}
 @media (max-width:480px){.vol-tbl td,.vol-tbl th{padding:5px 3px}}
+.vol-tbl .vm{all:unset;cursor:pointer;border-bottom:1px dashed var(--muted)}
+.vol-tbl .vm[aria-expanded="true"]{font-weight:600;border-bottom-color:var(--ink)}
+.vol-tbl .vm:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.vol-tbl tr.vdet td{background:color-mix(in srgb,var(--accent) 5%,transparent);padding:8px 10px}
+.vdet ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px}
+.vdet li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;font-size:13px}
+.vdet li small{grid-column:1/-1;color:var(--muted);font-size:11px}
+.vdet p{margin:6px 0 0;font-size:12px}
 .vbars i{flex:1;border-radius:2px 2px 0 0;min-width:6px}
 .vbars i.now{outline:1.5px solid var(--ink);outline-offset:-1.5px}
 .vbars b{position:absolute;left:0;right:0;border-top:1px dashed var(--line);pointer-events:none}
