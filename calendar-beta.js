@@ -119,7 +119,7 @@ window.CALB = (() => {
       for (let i = 0; i < 7; i++) {
         const d = WK.addDays(w, i), list = days[d], inM = d >= first && d <= last, dt = dd(d);
         for (const x of list) {
-          if (x.kind === "plan") { wPlanMin += x.mins || 0; if (d <= t) { wPlan++; if (x.status === "done") wDone++; } if (inM && d <= t) { planned++; if (x.status === "done") done++; else missed++; } }
+          if (x.kind === "plan") { wPlanMin += x.mins || 0; if (d <= t) { wPlan++; if (x.status === "done") wDone++; } if (inM && d <= t) { planned++; if (x.status === "done") done++; else if (x.status === "miss") missed++; } }
           if (x.actual) { wFact += x.actual.moving || 0; wLoad += x.actual.load || 0; if (inM) factS += x.actual.moving || 0; }
         }
         const lab = `${dt.getDate()} ${list.length ? list.map(x => `${(WK.SPORT[x.sport] || WK.SPORT.other)[0]} ${x.status === "done" ? "виконано" : x.status === "miss" ? "пропущено" : "план"}`).join(", ") : "без тренувань"}`;
