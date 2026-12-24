@@ -422,3 +422,5 @@ button.g:focus-visible{outline-color:var(--accent-3);outline-offset:3px}
 .mx-dow .lo{color:var(--bad);font-weight:600}
 .v2l .vt>:last-child:nth-child(odd){grid-column:1/-1}
 .g .seg button{min-height:34px}
+@media (max-width:640px){[data-design="2"] .mbar{display:flex;flex-wrap:wrap;gap:10px} [data-design="2"] .mbar h2{flex:1 1 auto;order:0} [data-design="2"] .mbar .btn{order:1} [data-design="2"] .mbar>:not(h2):not(.btn){order:2}}
+[data-design="2"] header.top:has(+#v2tabs)>div:first-child{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
