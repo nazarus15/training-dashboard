@@ -1,0 +1,150 @@
+"use strict";
+// Нові показники для нового дизайну (картки .v2only в index.html). Рахуються в браузері з уже наявних даних:
+//  • mxPeak  — коли настане пік форми, якщо зменшити навантаження (підведення під гонку, модель Банистера 42/7);
+//  • mxCmp   — останні 28 днів проти попередніх 28;
+//  • mxYear  — рік тренувань по днях і серія тижнів;
+//  • mxCv    — стабільність HRV (коефіцієнт варіації за 7 ночей);
+//  • mxInf   — як змінюється твоя HRV після різних днів і різного сну;
+//  • mxTop   — яку частку рекордної потужності показано за останні 42 дні.
+// Функції в MX.calc — чисті, без DOM: їх можна перевірити окремо.
+window.MX = (() => {
+  const mean = a => a.length ? a.reduce((p, c) => p + c, 0) / a.length : null;
+  const sd = a => { if (a.length < 2) return null; const m = mean(a); return Math.sqrt(a.reduce((p, c) => p + (c - m) ** 2, 0) / (a.length - 1)); };
+  const med = a => { const s = [...a].sort((x, y) => x - y), n = s.length; return n ? n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2 : null; };
+  const add = (d, n) => { const x = new Date(d + "T12:00:00Z"); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+  const diff = (a, b) => Math.round((new Date(b + "T12:00:00Z") - new Date(a + "T12:00:00Z")) / 864e5);
+
+  const calc = {
+    // hold днів звичного навантаження, далі cut (0…1) менше; tsb дня — після його тренування
+    taper({ ctl, atl, base, cut, hold = 0, days = 35 }) {
+      const out = [{ n: 0, ctl, atl, tsb: ctl - atl }];
+      for (let n = 1; n <= days; n++) { const l = n <= hold ? base : base * (1 - cut); ctl += (l - ctl) / 42; atl += (l - atl) / 7; out.push({ n, ctl, atl, tsb: ctl - atl }); }
+      return out;
+    },
+    // вікно гонкової форми: TSB від +5 до +20
+    window(c, lo = 5, hi = 20) { const s = c.findIndex(x => x.tsb >= lo); if (s < 0) return null; let e = s; while (e + 1 < c.length && c[e + 1].tsb >= lo && c[e + 1].tsb <= hi) e++; return [s, e]; },
+    // за скільки днів до старту почати зменшувати, щоб у день старту форма була ≥ lo
+    startFor(o, race, lo = 5) { for (let n = 0; n <= Math.min(race, 28); n++) { const c = calc.taper({ ...o, hold: race - n, days: race }); if (c.at(-1).tsb >= lo) return { n, at: c.at(-1) }; } return null; },
+    cv(rows, win = 7, min = 5) { return rows.map((r, i) => { const v = rows.slice(Math.max(0, i - win + 1), i + 1).map(x => x.hrv).filter(Boolean); return { date: r.date, cv: v.length >= min ? sd(v) / mean(v) * 100 : null }; }); },
+    // відхилення нічної HRV від середнього 30 попередніх ночей, %, за тим, що було вдень
+    influence(wr, acts) {
+      const sp = {}; acts.forEach(a => (sp[a.day] ??= new Set()).add(a.sport));
+      const g = { bjj: [], bike: [], str: [], rest: [], long: [], short: [] };
+      wr.forEach((r, i) => {
+        if (!r.hrv) return;
+        const b = wr.slice(Math.max(0, i - 30), i).map(x => x.hrv).filter(Boolean); if (b.length < 14) return;
+        const d = (r.hrv / mean(b) - 1) * 100, s = sp[add(r.date, -1)];   // дата HRV — ранок після ночі, тож дивимось на вчорашній день
+        if (!s) g.rest.push(d); else if (s.size === 1) { const k = [...s][0]; if (g[k] && k !== "rest") g[k].push(d); }
+        const h = r.sleepSecs / 3600; if (h >= 7.5) g.long.push(d); else if (h && h < 6.5) g.short.push(d);
+      });
+      return Object.fromEntries(Object.entries(g).map(([k, v]) => [k, { n: v.length, d: mean(v), se: v.length > 1 ? sd(v) / Math.sqrt(v.length) : null }]));
+    },
+    period(wr, acts, to, n = 28) {
+      const from = add(to, -n + 1), W = wr.filter(r => r.date >= from && r.date <= to), A = acts.filter(a => a.day >= from && a.day <= to), c = s => A.filter(a => a.sport === s).length;
+      const m = k => { const v = W.map(r => r[k]).filter(x => x != null && x > 0); return v.length >= n / 3 ? mean(v) : null; };
+      return { hours: A.reduce((s, a) => s + (a.moving || 0), 0) / 3600, load: A.reduce((s, a) => s + (a.load || 0), 0), bjj: c("bjj"), bike: c("bike"), str: c("str"), sleep: m("sleepSecs") && m("sleepSecs") / 3600, hrv: m("hrv"), rhr: m("rhr") };
+    },
+    // серія тижнів поспіль із min+ тренуваннями; незавершений поточний тиждень серію не рве
+    streak(days, monday, today, min = 3) {
+      const c = {}; days.forEach(d => { const w = monday(d); c[w] = (c[w] || 0) + 1; });
+      let w = monday(today), n = 0; if ((c[w] || 0) < min) w = add(w, -7);
+      while ((c[w] || 0) >= min) { n++; w = add(w, -7); } return n;
+    },
+    top(curve, all) { const m = Object.fromEntries((curve || []).map(c => [c[0], c[1]])); return (all || []).filter(a => a[1] && m[a[0]]).map(a => ({ s: a[0], now: m[a[0]], best: a[1], p: Math.min(100, m[a[0]] / a[1] * 100) })); },
+  };
+  if (window.DESIGN?.design !== 2) return { calc };
+
+  const $ = id => document.getElementById(id), { fx, sg, SC, NAME } = window.V2;
+  const MON = ["січ", "лют", "бер", "кві", "тра", "чер", "лип", "сер", "вер", "жов", "лис", "гру"], MONG = ["січня", "лютого", "березня", "квітня", "травня", "червня", "липня", "серпня", "вересня", "жовтня", "листопада", "грудня"];
+  // ширина картки: графіки малюються в реальних пікселях, щоб підписи були однакові на телефоні й комп'ютері
+  const wid = id => { const w = $(id)?.clientWidth; return w > 120 ? w : Math.min(innerWidth - 72, 560); };
+  const dG = d => `${+d.slice(8)} ${MONG[+d.slice(5, 7) - 1]}`, dS = d => `${+d.slice(8)}.${d.slice(5, 7)}`;
+  const pl = (n, a, b, c) => n % 10 === 1 && n % 100 !== 11 ? a : n % 10 >= 2 && n % 10 <= 4 && !(n % 100 >= 11 && n % 100 <= 14) ? b : c;
+  const put = (id, h) => { const e = $(id); if (e) e.innerHTML = h; };
+  const none = t => `<p class="note">${t}</p>`;
+  const CUTS = [[.25, "25%"], [.4, "40%"], [.55, "55%"], [.7, "70%"]];
+  let cut = .4, race = null; try { race = localStorage.getItem("td_race") || null; } catch { }
+
+  function peak(O) {
+    const T = O.today, t = T.date, L = O.wr.slice(-28); if (T.ctl == null || !L.length) return put("mxPeak", none("Немає даних навантаження."));
+    const base = L.reduce((s, r) => s + (O.loadByDay[r.date] || 0), 0) / L.length, o = { ctl: T.ctl, atl: T.atl, base, cut };
+    const dr = race && diff(t, race), hasR = dr > 0 && dr <= 365, st = hasR ? calc.startFor(o, dr) : null;
+    const hold = st ? dr - st.n : 0, c = calc.taper({ ...o, hold, days: hasR ? Math.max(14, Math.min(dr + 5, 60)) : 35 });
+    const w = calc.window(c), at = w && c[w[0]], loss = x => Math.round((x / T.ctl - 1) * 100);
+    let say;
+    if (hasR && dr > 55) say = `До старту ${dr} ${pl(dr, "день", "дні", "днів")}. Поки нарощуй фітнес; підведення почни ${st ? `за <b>${st.n} ${pl(st.n, "день", "дні", "днів")}</b>, з ${dG(add(race, -st.n))}` : "за 2–3 тижні"}.`;
+    else if (hasR && st) say = st.n === 0 ? `На ${dG(race)} форма вже буде свіжою: <b>${sg(st.at.tsb)}</b>. Окреме підведення не потрібне.` : `Щоб бути свіжим ${dG(race)}, зменш навантаження на ${Math.round(cut * 100)}% <b>з ${dG(add(race, -st.n))}</b>. На старті: форма ${sg(st.at.tsb)}, фітнес ${fx(st.at.ctl)} (${sg(loss(st.at.ctl))}%).`;
+    else if (hasR) say = `До ${dG(race)} замало часу, щоб вийти у свіжу форму з цим зменшенням. Спробуй зменшити сильніше.`;
+    else if (w) say = w[0] === 0 ? `Ти вже свіжий: форма <b>${sg(T.tsb)}</b>. Якби гонка була сьогодні, підведення не потрібне.` : `Якби почав підведення сьогодні, гонкова форма була б <b>з ${dG(add(t, w[0]))}${w[1] < c.length - 1 ? ` до ${dG(add(t, w[1]))}` : ""}</b>. Фітнес на цей час: ${fx(at.ctl)} із ${fx(T.ctl)} (${sg(loss(at.ctl))}%).`;
+    else say = "З таким зменшенням форма за 5 тижнів не піднімається до +5. Спробуй зменшити сильніше.";
+    // графік
+    const W = wid("mxPeak"), R = W - 4, N = Math.min(c.length - 1, 60), X = i => 34 + i / N * (R - 34), vals = c.slice(0, N + 1), lo = Math.min(-15, ...vals.map(x => x.tsb)) - 2, hi = Math.max(24, ...vals.map(x => x.tsb)) + 2, Y = v => 150 - (v - lo) / (hi - lo) * 138;
+    const cl = Math.min(...vals.map(x => x.ctl)) * .8, ch = Math.max(...vals.map(x => x.ctl)) * 1.04, YC = v => 150 - (v - cl) / (ch - cl) * 138, path = (f, k) => vals.map((x, i) => (i ? "L" : "M") + X(i).toFixed(1) + " " + f(x[k]).toFixed(1)).join("");
+    const step = N > 40 ? W < 420 ? 21 : 14 : W < 420 ? 14 : 7; let ax = ""; for (let i = 0; i <= N; i += step) ax += `<text x="${X(i)}" y="170" text-anchor="${i ? i + step > N && X(i) > R - 20 ? "end" : "middle" : "start"}">${i ? dS(add(t, i)) : "сьогодні"}</text>`;
+    const svg = `<svg viewBox="0 0 ${W} 176" role="img" aria-label="Форма і фітнес під час підведення"><rect x="34" width="${R - 34}" y="${Y(20)}" height="${Y(5) - Y(20)}" fill="var(--good)" opacity=".15" rx="6"/><text x="${R - 10}" y="${Y(20) + 16}" text-anchor="end">гонкова форма</text>${[-10, 0, 10, 20].map(v => `<text x="26" y="${Y(v) + 4}" text-anchor="end">${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v)}</text>`).join("")}<path d="M34 ${Y(0)}H${R}" stroke="var(--line)"/>${hasR && dr <= N ? `<path d="M${X(dr)} 8V150" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="3 4"/><text x="${X(dr) - 6}" y="146" text-anchor="end">старт</text>` : ""}<path d="${path(YC, "ctl")}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-dasharray="6 5"/><path d="${path(Y, "tsb")}" fill="none" stroke="var(--accent-2)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>${ax}</svg>`;
+    put("mxPeak", `<p class="mx-big">${say}</p><div class="mx-ctl"><label>Зменшити навантаження на <span class="per" role="group" aria-label="Зменшення навантаження">${CUTS.map(([v, n]) => `<button type="button" data-cut="${v}" aria-pressed="${v === cut}">${n}</button>`).join("")}</span></label><label>Дата гонки, якщо є <input type="date" id="mxRace" min="${add(t, 1)}" value="${race || ""}"></label></div>${svg}<div class="mx-leg"><span><i style="--c:var(--accent-2)"></i>Форма (TSB)</span><span><i style="--c:var(--accent)"></i>Фітнес (CTL), пунктир, своя шкала</span></div><p class="note">Модель: звичне навантаження за 4 тижні (${fx(base)} на день) мінус вибраний відсоток. Свіжою для гонки зазвичай вважають форму від +5 до +20. Модель не бачить сну, стресу і хвороб, тож це орієнтир.</p>`);
+  }
+
+  function cmp(O) {
+    const t = O.today.date, a = calc.period(O.wr, O.acts, t), b = calc.period(O.wr, O.acts, add(t, -28));
+    const rows = [["Години тренувань", "hours", 1, " год"], ["Навантаження", "load", 0, ""], ["БЖЖ", "bjj", 0, ""], ["Велосипед", "bike", 0, ""], ["Сила", "str", 0, ""], ["Сон за ніч", "sleep", 1, " год", 1, .15], ["HRV уночі", "hrv", 0, " мс", 1, 1], ["Пульс спокою", "rhr", 1, "", -1, .5]];
+    put("mxCmp", `<table class="mx-tbl"><thead><tr><th class="l">Показник</th><th>Раніше</th><th>Зараз</th><th>Зміна</th></tr></thead><tbody>${rows.map(([n, k, d, u, dir, eps]) => { const x = a[k], y = b[k], df = x != null && y != null ? x - y : null; const c = !dir || df == null || Math.abs(df) < eps ? "var(--ink)" : df * dir > 0 ? "var(--good)" : "var(--bad)"; return `<tr><td class="l">${n}</td><td class="muted">${fx(y, d)}${y != null ? u : ""}</td><td><b>${fx(x, d)}</b>${x != null ? u : ""}</td><td class="d" style="color:${c}">${df == null ? "—" : sg(df, d)}</td></tr>`; }).join("")}</tbody></table>`);
+  }
+
+  function year(O) {
+    const t = O.today.date, wk = matchMedia("(max-width:560px)").matches ? 53 : 53, m0 = add(WK.monday(t), -7 * (wk - 1)), by = {};
+    O.acts.forEach(a => { if (a.day < m0) return; const d = by[a.day] ??= { l: 0, s: {} }; d.l += a.load || 0; d.s[a.sport] = (d.s[a.sport] || 0) + (a.moving || 0); });
+    const ls = Object.values(by).map(d => d.l).sort((x, y) => x - y), hi = ls[Math.floor(ls.length * .9)] || 80, S = 16;
+    let s = "", pm = null;
+    for (let i = 0; i < wk; i++) {
+      const w = add(m0, i * 7), mo = w.slice(5, 7); if (mo !== pm && i < wk - 1) { if (pm !== null || +w.slice(8) < 15) s += `<text x="${28 + i * S}" y="10">${MON[+mo - 1]}</text>`; pm = mo; }
+      for (let j = 0; j < 7; j++) { const d = add(w, j); if (d > t) continue; const x = by[d], k = x && Object.entries(x.s).sort((p, q) => q[1] - p[1])[0][0]; s += `<rect x="${28 + i * S}" y="${17 + j * S}" width="13" height="13" rx="4" fill="${x ? `var(${SC[k]})` : "var(--soft)"}" ${x ? `opacity="${(.4 + .6 * Math.min(1, x.l / hi)).toFixed(2)}"` : ""}><title>${dG(d)}: ${x ? Object.keys(x.s).map(q => NAME[q]).join(" + ") + (x.l ? `, навантаження ${Math.round(x.l)}` : "") : "без тренувань"}</title></rect>`; }
+    }
+    s += ["Пн", "", "Ср", "", "Пт", "", "Нд"].map((n, j) => n && `<text x="0" y="${28 + j * S}">${n}</text>`).join("");
+    const A = O.acts.filter(a => a.day >= m0), n = k => A.filter(a => a.sport === k).length, h = A.reduce((x, a) => x + a.moving, 0) / 3600, z = calc.streak(O.acts.map(a => a.day), WK.monday, t), nd = Object.keys(by).length;
+    put("mxYear", `<p class="mx-big">${nd} ${pl(nd, "день", "дні", "днів")} з тренуваннями і ${fx(h)} ${pl(Math.round(h), "година", "години", "годин")} роботи.${z > 1 ? ` Серія: <b>${z} ${pl(z, "тиждень", "тижні", "тижнів")} поспіль</b> з трьома і більше тренуваннями.` : ""}</p><div class="mx-year" tabindex="0" aria-label="Рік тренувань, прокручується"><svg viewBox="0 0 ${28 + wk * S} 130" role="img" aria-label="Карта тренувань за рік">${s}</svg></div><div class="mx-leg">${["bjj", "bike", "str", "other", "rest"].filter(n).map(k => `<span><i style="--c:var(${SC[k]})"></i>${NAME[k]} <b>${n(k)}</b></span>`).join("")}<span>Насиченість: навантаження дня</span></div>`);
+    const e = $("mxYear").querySelector(".mx-year"); e.scrollLeft = e.scrollWidth;
+  }
+
+  function cv(O) {
+    const c = calc.cv(O.wr).filter(x => x.cv != null).slice(-90); if (c.length < 21) return put("mxCv", none("Замало ночей з HRV: потрібно щонайменше три тижні."));
+    const now = c.at(-1).cv, m = med(c.map(x => x.cv)), r = now / m, hi = Math.max(...c.map(x => x.cv)) * 1.1, W = wid("mxCv"), X = i => i / (c.length - 1) * W, Y = v => 112 - v / hi * 104;
+    const say = r > 1.35 ? `HRV стрибає більше, ніж зазвичай: <b>${fx(now, 1)}%</b> проти звичних ${fx(m, 1)}%. Організм ще підлаштовується до навантаження або режиму.` : r < .7 ? `HRV дуже рівна: <b>${fx(now, 1)}%</b> проти звичних ${fx(m, 1)}%.` : `HRV коливається як зазвичай: <b>${fx(now, 1)}%</b>, твоя звична — ${fx(m, 1)}%.`;
+    put("mxCv", `<p class="mx-big">${say}</p><svg viewBox="0 0 ${W} 132" role="img" aria-label="Коливання HRV за 90 днів"><path d="M0 ${Y(m)}H${W}" stroke="var(--grey)" stroke-dasharray="4 5"/><path d="${c.map((x, i) => (i ? "L" : "M") + X(i).toFixed(1) + " " + Y(x.cv).toFixed(1)).join("")}" fill="none" stroke="var(--accent-3)" stroke-width="2.5" stroke-linejoin="round"/><text x="0" y="129">${dS(c[0].date)}</text><text x="${W}" y="129" text-anchor="end">${dS(c.at(-1).date)}</text></svg><div class="mx-leg"><span><i style="--c:var(--accent-3)"></i>Розкид за 7 ночей</span><span><i style="--c:var(--grey)"></i>Твоє звичне, ${fx(m, 1)}%</span></div><p class="note">Розкид нічної HRV за 7 ночей відносно її середнього. Показує не рівень, а стабільність: ріст часто видно раніше, ніж падіння самої HRV.</p>`);
+  }
+
+  function inf(O) {
+    const g = calc.influence(O.wr, O.acts), R = [["Після БЖЖ", "bjj"], ["Після велосипеда", "bike"], ["Після силового", "str"], ["Після дня відпочинку", "rest"], ["Сон від 7,5 год", "long"], ["Сон до 6,5 год", "short"]];
+    const ok = R.filter(([, k]) => g[k].n >= 5); if (!ok.length) return put("mxInf", none("Замало ночей з HRV для порівняння."));
+    const mx = Math.max(6, ...ok.map(([, k]) => Math.abs(g[k].d))), sure = x => x.se != null && Math.abs(x.d) > 2 * x.se;
+    const s = ok.filter(([, k]) => sure(g[k])).sort((a, b) => Math.abs(g[b[1]].d) - Math.abs(g[a[1]].d))[0];
+    put("mxInf", `<p class="mx-big">${s ? `Найпомітніше на твою HRV впливає «${s[0].toLowerCase().replace("бжж", "БЖЖ")}»: <b>${sg(g[s[1]].d, 1)}%</b> до звичної.` : "Чіткого впливу поки не видно: різниця в межах звичайних коливань."}</p><div class="mx-rows">${R.map(([n, k]) => { const x = g[k], few = x.n < 5, w = few ? 0 : Math.abs(x.d) / mx * 50; return `<span>${n}<br><small>${x.n} ${pl(x.n, "ніч", "ночі", "ночей")}</small></span><div class="mx-div"><i style="--c:var(${x.d >= 0 ? "--good" : "--bad"});${sure(x) ? "" : "opacity:.4;"}width:${w}%;${x.d >= 0 ? "left:50%" : `right:50%`}"></i></div><span class="n">${few ? "мало даних" : sg(x.d, 1) + "%"}</span>`; }).join("")}</div><p class="note">Середнє відхилення нічної HRV від попередніх 30 ночей. Враховано дні з одним видом тренування. Бліді смужки — різниця може бути випадковою. Це збіг у часі, а не доказ причини.</p>`);
+  }
+
+  function top(O) {
+    const P = O.P, r = calc.top(P.curve, P.curveAll), wt = P.weight || O.today.weight; if (!r.length) return put("mxTop", none("Немає кривої потужності за весь час."));
+    const L = s => s < 60 ? `${s} с` : s < 3600 ? `${s / 60} хв` : `${fx(s / 3600, s % 3600 ? 1 : 0)} год`, lo = [...r].sort((a, b) => a.p - b.p)[0], hi = [...r].sort((a, b) => b.p - a.p)[0];
+    put("mxTop", `<p class="mx-big">Найближче до рекорду — <b>${L(hi.s)}</b> (${fx(hi.p)}%), найдалі — <b>${L(lo.s)}</b> (${fx(lo.p)}%).</p><div class="mx-rows">${r.map(x => `<span>${L(x.s)}</span><div class="mx-bar"><i style="width:${x.p}%;--c:${x.p >= 97 ? "var(--good)" : "var(--z2)"}"></i></div><span class="n"><b>${x.now}</b> <small>із ${x.best} Вт${wt ? ` · ${fx(x.now / wt, 1)} Вт/кг` : ""}</small></span>`).join("")}</div><p class="note">Найкраща потужність за 42 дні проти рекорду за весь час. Низький відсоток може означати не втрату форми, а те, що такої тривалості давно не було на максимум.</p>`);
+  }
+
+  // «Що видно з даних»: спершу те, що потребує уваги; решта — за кнопкою
+  function insights() {
+    const box = $("insights"); if (!box) return; const rank = s => /--bad/.test(s) ? 0 : /--warn/.test(s) ? 1 : /--accent/.test(s) ? 2 : /--good/.test(s) ? 3 : 4;
+    const l = [...box.children].sort((a, b) => rank(a.getAttribute("style")) - rank(b.getAttribute("style"))); box.append(...l);
+    const keep = matchMedia("(max-width:640px)").matches ? 3 : 4; if (l.length <= keep) return;
+    l.slice(keep).forEach(x => x.hidden = true);
+    const b = document.createElement("button"); b.type = "button"; b.className = "btn-link ghost"; b.style.alignSelf = "center"; b.textContent = `Показати ще ${l.length - keep}`; b.onclick = () => { l.forEach(x => x.hidden = false); b.remove(); }; box.after(b);
+  }
+
+  AUTH.ready.then(() => { const f = () => {
+    if (!window.OV?.ready || !$("insights").children.length) return setTimeout(f, 80);
+    // помилка в одній картці не зупиняє інші
+    for (const g of [insights, peak, cmp, year, cv, inf, top]) try { g(OV); } catch (e) { console.warn("metrics", g.name, e); }
+  }; f(); });
+  document.addEventListener("click", e => { const b = e.target.closest?.("[data-cut]"); if (b) { cut = +b.dataset.cut; peak(OV); document.querySelector(`[data-cut="${cut}"]`)?.focus(); } });
+  document.addEventListener("change", e => { if (e.target.id !== "mxRace") return; race = e.target.value || null; try { race ? localStorage.setItem("td_race", race) : localStorage.removeItem("td_race"); } catch { } peak(OV); });
+  let lw = 0;
+  addEventListener("resize", () => { if (!window.OV?.ready || innerWidth === lw) return; lw = innerWidth; peak(OV); cv(OV); });
+  addEventListener("v2:tab", () => { if (!window.OV?.ready) return; peak(OV); cv(OV); const e = $("mxYear")?.querySelector(".mx-year"); if (e) e.scrollLeft = e.scrollWidth; });
+  return { calc };
+})();

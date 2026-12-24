@@ -303,6 +303,18 @@ footer p{margin:0;max-width:90ch}
   <section data-blk="s:навантаження-і-форма" data-name="Навантаження і форма">
     <div class="sec-head"><h2>Навантаження і форма</h2><p>Модель Банистера (intervals.icu): фітнес = 42-денне середнє навантаження, втома = 7-денне, форма = різниця. Пунктир праворуч — прогноз за планом. Garmin рахує своє навантаження окремо за пульсом браслета.</p></div>
     <div class="grid">
+      <div data-blk="c:пік-форми" data-name="Пік форми під гонку (новий вигляд)" class="card mx v2only">
+        <h3>Пік форми під гонку</h3>
+        <div class="mx-b" id="mxPeak"><p class="note">Рахую…</p></div>
+      </div>
+      <div data-blk="c:місяць-проти-місяця" data-name="Останні 4 тижні проти попередніх (новий вигляд)" class="card mx v2only">
+        <h3>Останні 4 тижні проти попередніх</h3>
+        <div class="mx-b" id="mxCmp"><p class="note">Рахую…</p></div>
+      </div>
+      <div data-blk="c:рік-тренувань" data-name="Рік тренувань (новий вигляд)" class="card mx v2only full">
+        <h3>Рік тренувань</h3>
+        <div class="mx-b" id="mxYear"><p class="note">Рахую…</p></div>
+      </div>
       <div data-blk="c:фітнес-втома-форма" data-name="Фітнес, втома, форма" class="card full">
         <h3 class="h-src">Фітнес, втома, форма<span class="src" data-src="i" title="Навантаження рахує intervals.icu (за потужністю або пульсом)">intervals.icu</span></h3>
         <div class="legend"><span><i style="background:var(--accent)"></i>Фітнес (CTL)</span><span><i style="background:var(--accent-3)"></i>Втома (ATL)</span><span><i style="background:var(--accent-2)"></i>Форма (TSB)</span><span><i style="background:var(--z1)"></i>Навантаження за день</span></div>
@@ -357,6 +369,14 @@ footer p{margin:0;max-width:90ch}
   <section data-blk="s:відновлення" data-name="Відновлення">
     <div class="sec-head"><h2>Відновлення</h2><p>Нічні дані браслета Garmin через офіційний Personal API. Пульс спокою і HRV краще читати трендом, а не окремою ніччю.</p></div>
     <div class="grid">
+      <div data-blk="c:що-впливає-на-hrv" data-name="Що впливає на твою HRV (новий вигляд)" class="card mx v2only">
+        <h3>Що впливає на твою HRV</h3>
+        <div class="mx-b" id="mxInf"><p class="note">Рахую…</p></div>
+      </div>
+      <div data-blk="c:стабільність-hrv" data-name="Стабільність HRV (новий вигляд)" class="card mx v2only">
+        <h3>Стабільність HRV</h3>
+        <div class="mx-b" id="mxCv"><p class="note">Рахую…</p></div>
+      </div>
       <div data-blk="c:готовність-сьогодні" data-name="Готовність сьогодні" class="card full">
         <h3>Готовність сьогодні</h3>
         <p class="note">Власний розрахунок замість Training Readiness Garmin, якого немає в Personal API: HRV, пульс спокою, сон за ніч і за 3 ночі, гостре навантаження і форма з intervals.icu.</p>
@@ -406,6 +426,10 @@ footer p{margin:0;max-width:90ch}
   <section data-blk="s:велосипед-потужність-і-пульс" data-name="Велосипед: потужність і пульс">
     <div class="sec-head"><h2>Велосипед: потужність і пульс</h2><p id="powerIntro">Потужність є лише в заїздах на станку. Решта заїздів записані з пульсом, без потужності.</p></div>
     <div class="grid">
+      <div data-blk="c:близькість-до-рекордів" data-name="Наскільки близько до рекордів (новий вигляд)" class="card mx v2only full">
+        <h3>Наскільки близько до рекордів</h3>
+        <div class="mx-b" id="mxTop"><p class="note">Рахую…</p></div>
+      </div>
       <div data-blk="c:крива-потужності-за-42-дні" data-name="Крива потужності за 42 дні" class="card full">
         <h3>Крива потужності за 42 дні</h3>
         <div class="legend"><span><i style="background:var(--accent)"></i>Найкраща потужність, Вт</span><span id="lgFtp"><i style="background:var(--accent-2)"></i>FTP</span></div>
@@ -472,6 +496,7 @@ footer p{margin:0;max-width:90ch}
 <script src="weeks.js?v=1798148047"></script>
 <script src="app.js?v=1798148047"></script>
 <script src="v2.js?v=1798148047"></script>
+<script src="metrics.js?v=1798148047"></script>
 <script src="forecast.js?v=1798148047"></script>
 <script src="health-watch.js?v=1798148047"></script>
 <script src="ftp-check.js?v=1798148047"></script>
