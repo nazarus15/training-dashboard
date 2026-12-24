@@ -47,7 +47,8 @@
     if (!by[sel]) { const withE1 = all.filter(p => p.hist.some(h => h.e1)); sel = (withE1.length ? withE1 : all).reduce((b, p) => p.hist.at(-1).date > b.hist.at(-1).date ? p : b).cid; }
     const groups = EX.CATS.map(([id, n]) => [n, all.filter(p => p.cat === id)]).filter(g => g[1].length);
     $("progEx").innerHTML = groups.map(([n, xs]) => `<optgroup label="${esc(n)}">${xs.map(p => `<option value="${esc(p.cid)}"${p.cid === sel ? " selected" : ""}>${esc(p.name)} · ${p.hist.length}</option>`).join("")}</optgroup>`).join("");
-    $("progPer").innerHTML = PER.map(([d, t]) => `<button type="button" data-d="${d}" aria-pressed="${d === per}">${t}</button>`).join("");
+    const chips = () => PER.map(([d, t]) => `<button type="button" data-prog="${d}" aria-pressed="${d === per}">${t}</button>`).join("");
+    $("progPer").innerHTML = chips();
     const p = by[sel], since = per >= 99999 ? "" : new Date(Date.now() - per * 864e5).toISOString().slice(0, 10);
     const hs = p.hist.filter(h => h.date >= since);
     const [mName, mf, mShort, mU] = metricOf(p), vals = hs.map(mf), u = mU ? " " + mU : "";
@@ -58,11 +59,10 @@
     $("progNote").textContent = p.hist.some(h => h.e1) ? "1ПМ — оцінка максимуму на один повтор за найкращим підходом (формула Еплі, 1–12 повторів). Росте і від ваги, і від повторів: зручно порівнювати тренування з різними схемами." : p.type === "time" ? "Найдовше утримання за тренування." : p.type === "bw" ? "Сума повторів у виконаних підходах." : "Найбільша вага за тренування; для махів і перенесень 1ПМ не рахується.";
     if (typeof Chart === "undefined") { $("progChart").parentElement.hidden = true; return; }
     const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-    chart?.destroy();
     const hasTon = hs.some(h => h.ton);
     // найбільша вага за тренування — окрема лінія поруч з 1ПМ (у кг, та сама вісь)
     const showMax = mU === "кг" && mShort !== "найбільша вага" && hs.some(h => h.maxW);
-    chart = new Chart($("progChart"), {
+    CH.draw("progChart", () => ({ dates: hs.map(h => h.date),
       data: { labels: hs.map(h => fd(h.date)), datasets: [
         { type: "line", label: mName, data: vals, borderColor: css("--accent"), backgroundColor: css("--accent"), borderWidth: 2.5, pointRadius: 4, tension: .25, spanGaps: true, yAxisID: "y", order: 1 },
         ...(showMax ? [{ type: "line", label: "Найбільша вага, кг", data: hs.map(h => h.maxW), borderColor: css("--accent-2") || "#c63", backgroundColor: css("--accent-2") || "#c63", borderWidth: 2, borderDash: [5, 4], pointRadius: 3, pointStyle: "rectRot", stepped: false, tension: 0, spanGaps: true, yAxisID: "y", order: 1 }] : []),
@@ -71,10 +71,10 @@
       options: { responsive: true, maintainAspectRatio: false, interaction: { mode: "index", intersect: false }, plugins: { legend: { labels: { boxWidth: 10, font: { size: 11 } } } },
         scales: { x: { ticks: { font: { size: 10 }, maxRotation: 0, autoSkip: true } }, y: { position: "left", title: { display: true, text: mName, font: { size: 11 } }, grace: "10%" },
           ...(hasTon ? { t: { position: "right", grid: { display: false }, title: { display: true, text: "Тоннаж", font: { size: 11 } }, beginAtZero: true } } : {}) } },
-    });
+    }), { title: p.name, chips });
   }
   document.addEventListener("change", e => { if (e.target.id === "progEx") { sel = e.target.value; lw("td_sp_ex", sel); render(); } });
-  document.addEventListener("click", e => { const b = e.target.closest("#progPer [data-d]"); if (b) { per = +b.dataset.d; lw("td_sp_per", per); render(); } });
+  document.addEventListener("click", e => { const b = e.target.closest("[data-prog]"); if (b) { per = +b.dataset.prog; lw("td_sp_per", per); render(); } });
   addEventListener("strength:render", render);
   window.SP = { render, collect };
 })();

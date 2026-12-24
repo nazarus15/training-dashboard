@@ -10,13 +10,13 @@
 //    (td_pending_logs для силових, td_planned_queue для Планера).
 // Відповідь з кешу замість мережі позначається заголовком X-TD-Offline і повідомленням сторінці (плашка «Офлайн»).
 try { importScripts("site.config.js"); } catch { }
-const VERSION = "td-2026-12-25";
+const VERSION = "td-2026-12-25b";
 const SHELL = `${VERSION}-shell`, DATA = `${VERSION}-data`, LIB = "td-lib-1";
 const PAGES = ["./", "index.html", "calendar.html", "planner.html", "strength.html", "records.html", "settings.html", "connect.html", "start.html"];
 const ASSETS = ["ui.css", "workout.css", "auth.js", "exercises.js", "workout.js", "app.js", "datax.js", "export.js", "strength.js", "strength-progress.js", "strength-volume.js",
   "calendar-beta.js", "forecast.js", "health-watch.js", "ftp-check.js", "bjj.js", "weight.js", "weeks.js", "collapse.js", "exercises-editor.js",
   "site.config.js", "mode.js", "profile.js", "layer.js", "demo.js", "files.js", "endurance.js", "connect.js", "start.js",
-  "design.js", "v2.css", "v2.js", "metrics.js", "fonts/geologica-cyrillic-wght-normal.woff2", "fonts/geologica-cyrillic-ext-wght-normal.woff2", "fonts/geologica-latin-wght-normal.woff2", "fonts/cormorant-cyrillic-wght-italic.woff2", "fonts/cormorant-latin-wght-italic.woff2", "favicon.svg", "favicon.ico", "apple-touch-icon.png", "icon-192.png", "icon-512.png", "manifest.webmanifest", "pubkey.json", "keyring.json"];
+  "design.js", "v2.css", "v2.js", "metrics.js", "charts.js", "fonts/geologica-cyrillic-wght-normal.woff2", "fonts/geologica-cyrillic-ext-wght-normal.woff2", "fonts/geologica-latin-wght-normal.woff2", "fonts/cormorant-cyrillic-wght-italic.woff2", "fonts/cormorant-latin-wght-italic.woff2", "favicon.svg", "favicon.ico", "apple-touch-icon.png", "icon-192.png", "icon-512.png", "manifest.webmanifest", "pubkey.json", "keyring.json"];
 const CDN = ["https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"];
 
 self.addEventListener("install", e => {

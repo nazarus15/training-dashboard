@@ -7,8 +7,7 @@ window.WT = (() => {
   const ls = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } };
   const lw = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } };
   const fx = (v, d = 1) => v == null || isNaN(v) ? "—" : (+v).toFixed(d).replace(".", ",");
-  const PER = [[28, "4 тиж"], [70, "10 тиж"], [91, "3 міс"], [182, "6 міс"], [365, "рік"]];
-  let remote = {}, per = ls("td_wt_per", 91), chart = null;
+  let remote = {};
 
   const logs = () => ({ ...(ls("td_logs_cache", {})?.logs || {}), ...remote, ...(ls("td_pending_logs", {}) || {}) });
   // усі зважування: сайт перемагає intervals.icu того ж дня
@@ -29,15 +28,13 @@ window.WT = (() => {
 
   function render() {
     const box = $("wtBody"), O = window.OV; if (!box || !O) return;
-    const all = series(), t = WK.today(), since = WK.addDays(t, -per + 1);
-    const pts = all.filter(p => p.date >= since);
+    const all = series(), t = WK.today(); // період — спільний перемикач Огляду (app.js)
     // 7-денне середнє по днях із зважуваннями
     const avg7 = d => { const w = all.filter(p => p.date <= d && p.date > WK.addDays(d, -7)); return w.length ? w.reduce((s, p) => s + p.kg, 0) / w.length : null; };
     const last = all.at(-1), cur = last ? avg7(last.date) : null;
     const ftp = O.P?.zones?.ftp, eftp = O.P?.eftp?.raw, prof = O.P?.weight;
     const base = all.filter(p => p.date <= WK.addDays(t, -28)).at(-1), d28 = base && cur ? cur - avg7(base.date) : null;
     const wkg = (w, kg) => w && kg ? fx(w / kg, 2) : "—";
-    $("wtPer").innerHTML = PER.map(([d, n]) => `<button type="button" data-d="${d}" aria-pressed="${d === per}">${n}</button>`).join("");
     $("wtSum").innerHTML = last
       ? `<dl class="kv"><dt>Вага (7-денне середнє)</dt><dd><b>${fx(cur)} кг</b>${d28 != null ? ` · ${d28 > 0 ? "+" : ""}${fx(d28)} за 4 тиж.` : ""}</dd>
         <dt>Останнє зважування</dt><dd>${fx(last.kg)} кг · ${last.date.slice(8)}.${last.date.slice(5, 7)} (${last.src})</dd>
@@ -48,11 +45,12 @@ window.WT = (() => {
       ? "Для тренду зважуйся 2–3 рази на тиждень зранці, до їжі: записуй тут або в Garmin Connect (звідти вага прийде через intervals.icu сама)."
       : "7-денне середнє згладжує коливання води; дивись на тренд, а не на окремий день.";
     if (typeof Chart === "undefined" || !$("wtChart")) return;
-    chart?.destroy();
     const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-    const days = []; for (let d = since; d <= t; d = WK.addDays(d, 1)) days.push(d);
-    const byD = Object.fromEntries(pts.map(p => [p.date, p.kg]));
-    chart = new Chart($("wtChart"), {
+    CH.draw("wtChart", () => {
+      const since = WK.addDays(t, -perDays("wt") + 1), pts = all.filter(p => p.date >= since);
+      const days = []; for (let d = since; d <= t; d = WK.addDays(d, 1)) days.push(d);
+      const byD = Object.fromEntries(pts.map(p => [p.date, p.kg]));
+      return { dates: days,
       data: { labels: days.map(d => `${+d.slice(8)}.${d.slice(5, 7)}`), datasets: [
         { type: "line", label: "Зважування, кг", data: days.map(d => byD[d] ?? null), showLine: false, pointRadius: 3, borderColor: css("--accent"), backgroundColor: css("--accent"), yAxisID: "y" },
         { type: "line", label: "7-денне середнє", data: days.map(d => all.some(p => p.date <= d) && all.some(p => p.date >= since && p.date <= d) ? avg7(d) && Math.round(avg7(d) * 10) / 10 : null), borderColor: css("--accent-3"), borderWidth: 2, pointRadius: 0, tension: .3, spanGaps: true, yAxisID: "y" },
@@ -60,7 +58,7 @@ window.WT = (() => {
       ] },
       options: { responsive: true, maintainAspectRatio: false, interaction: { mode: "index", intersect: false }, plugins: { legend: { labels: { boxWidth: 10, font: { size: 11 } } } },
         scales: { x: { ticks: { maxTicksLimit: 8, maxRotation: 0 } }, y: { position: "left", grace: "5%", title: { display: true, text: "кг" } }, ...(ftp ? { w: { position: "right", grid: { display: false }, grace: "5%", title: { display: true, text: "Вт/кг" } } } : {}) } },
-    });
+    }; }, { chips: () => perChips("wt") });
   }
   function bind() {
     const f = $("wtForm"); if (!f || f.dataset.b) return; f.dataset.b = 1;
@@ -71,7 +69,7 @@ window.WT = (() => {
       if (!(kg >= 35 && kg <= 200)) { msg("Вага — від 35 до 200 кг."); return; }
       msg("Зберігаю…"); save(d, Math.round(kg * 10) / 10); $("wtKg").value = "";
     };
-    $("wtPer").addEventListener("click", e => { const b = e.target.closest("[data-d]"); if (b) { per = +b.dataset.d; lw("td_wt_per", per); render(); } });
+    PER.on.wt = render;
   }
   async function init() {
     const go = async () => {
