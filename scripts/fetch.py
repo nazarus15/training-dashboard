@@ -6,9 +6,11 @@
 помилка записується в data/status.json і показується на сайті.
 
 Змінні середовища (GitHub Secrets):
-  INTERVALS_API_KEY     обов'язково
+  INTERVALS_API_KEY     ключ intervals.icu
   INTERVALS_ATHLETE_ID  необов'язково, за замовчуванням 0 (власник ключа)
   GARMIN_PERSONAL_API_KEY  ключ з connect.garmin.com/app/settings/personalApiToken
+  інші джерела (Strava, Oura, WHOOP, Polar, Withings, Hevy, власна таблиця) — див. scripts/sources.py
+Потрібне хоча б одне джерело. Не налаштоване має в status.json ok = null.
 """
 from __future__ import annotations
 
@@ -20,11 +22,13 @@ import sys
 import traceback
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
-from zoneinfo import ZoneInfo
 
 import requests
 
-TZ = ZoneInfo("Europe/Kyiv")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import sources  # noqa: E402
+from siteconf import OWNER_REPO, PROFILE, REPO, SETTINGS, TZ  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 DAYS_BACK = 400  # wellness (CTL, HRV, сон) — для перемикача періодів «рік» на графіках
@@ -86,13 +90,12 @@ def short_err(e: Exception) -> str:
 
 
 
-FTP_FLOOR = 231  # нижня межа для перцентиля eFTP за замовчуванням; змінюється в Налаштуваннях сайту (settings.json у гілці journal)
+# нижня межа для перцентиля eFTP; змінюється в Налаштуваннях сайту (settings.json у гілці journal)
 try:
-    _s = requests.get("https://raw.githubusercontent.com/nazarus15/training-dashboard/journal/settings.json", timeout=15)
-    if _s.ok and _s.json().get("ftpFloor"):
-        FTP_FLOOR = int(_s.json()["ftpFloor"])
-except Exception:
-    pass
+    FTP_FLOOR = int(SETTINGS.get("ftpFloor") or 0)
+except (TypeError, ValueError):
+    FTP_FLOOR = 0
+FTP_FLOOR = FTP_FLOOR or (231 if REPO == OWNER_REPO else 0)
 
 
 def zone_secs(z):
@@ -144,7 +147,7 @@ def value_at(perc, p):
 def intervals() -> None:
     key = os.environ.get("INTERVALS_API_KEY")
     if not key:
-        status["intervals"]["error"] = "Не задано секрет INTERVALS_API_KEY"
+        status["intervals"].update(ok=None, error="Не задано секрет INTERVALS_API_KEY")
         return
     aid = os.environ.get("INTERVALS_ATHLETE_ID") or "0"
     s = requests.Session()
@@ -250,21 +253,23 @@ def intervals() -> None:
                 power["curveAll"] = [[s_, ma[s_][0], ma[s_][1]] for s_ in [5, 15, 30, 60, 120, 300, 600, 1200, 1800, 3600, 5400, 7200] if s_ in ma and ma[s_][0]]
         except Exception as e:
             parts["powerAll"] = short_err(e)
-        # перцентилі intervals.icu (з кривої 42 днів): вікова група, інакше «усі чоловіки»
+        # перцентилі intervals.icu (з кривої 42 днів): вікова група за статтю з профілю (rank: M або F), інакше вся стать
         ranks = (c or {}).get("ranks") or {}
         if ranks:
             age = power.get("age")
+            sx = "F" if PROFILE.get("rank") == "F" else "M"
+            whole = "Female" if sx == "F" else "Male"
             group = None
             if age is not None:
-                for g, lo, hi in [("M Under 23", 0, 22), ("M 23-29", 23, 29), ("M 30-34", 30, 34), ("M 35-39", 35, 39), ("M 40-44", 40, 44), ("M 45-49", 45, 49)]:
+                for lo, hi in [(0, 22), (23, 29), (30, 34), (35, 39), (40, 44), (45, 49)]:
                     if lo <= age <= hi:
-                        group = g
-            pick = ranks.get(group) or ranks.get("Male") or {}
-            power["rankGroup"] = group if ranks.get(group) else "Male"
+                        group = f"{sx} Under 23" if not lo else f"{sx} {lo}-{hi}"
+            pick = ranks.get(group) or ranks.get(whole) or {}
+            power["rankGroup"] = group if ranks.get(group) else whole
             power["rank"] = pick.get("position") or {}
         # eFTP: перцентиль від max(eFTP, FTP_FLOOR) за збереженою таблицею розподілу intervals.icu
         table = read("rankings_ride.json") or {}
-        dist = (table.get("groups") or {}).get(power.get("rankGroup")) or (table.get("groups") or {}).get("Male")
+        dist = (table.get("groups") or {}).get(power.get("rankGroup")) or ((table.get("groups") or {}).get("Male") if PROFILE.get("rank") != "F" else None)
         rk = power.get("rank") or {}
         if dist and rk.get("eFTP") is not None and power.get("weight"):
             w = power["weight"]
@@ -351,7 +356,7 @@ def garmin() -> None:
     gs["dataDate"] = ((read("status.json") or {}).get("garmin") or {}).get("dataDate")
     key = (os.environ.get("GARMIN_PERSONAL_API_KEY") or "").strip()
     if not key:
-        gs["error"] = "Garmin не підключено: немає секрету GARMIN_PERSONAL_API_KEY"
+        gs.update(ok=None, error="Garmin не підключено: немає секрету GARMIN_PERSONAL_API_KEY")
         return
     s = requests.Session()
     s.headers["User-Agent"] = UA
@@ -594,6 +599,29 @@ def garmin() -> None:
         gs["error"] = f"{fail} із {ok_count + fail} запитів не вдалися, решта даних оновлена"
 
 
+def others() -> None:
+    """Strava, Oura, WHOOP, Polar, Withings, Hevy, власна таблиця: доповнюють wellness і activities там, де головне джерело порожнє."""
+    try:
+        status["sources"], got = sources.collect(TZ, 730)
+    except Exception as e:
+        status["sources"], got = {}, {}
+        print("Інші джерела:", type(e).__name__)
+    acts = [a for v in got.values() for a in v["activities"]]
+    days = [{"date": d, **r} for v in got.values() for d, r in v["wellness"].items() if d >= oldest.isoformat()]
+    for name, extra, key in (("activities.json", acts, None), ("wellness.json", days, "date")):
+        # intervals.icu налаштований, але цього разу не відповів: старий зашифрований файл прочитати не можна, тож не перезаписуємо його
+        if not extra or (status["intervals"]["ok"] is not None and name not in _MEM):
+            continue
+        try:
+            write(name, sources.merge(_MEM.get(name), W_COLS if key else A_COLS, extra, key))
+        except Exception as e:  # статус і дані головного джерела важливіші за доповнення
+            print(f"::warning::Злиття {name} не вдалося ({type(e).__name__})")
+
+
+A_COLS = ["date", "type", "name", "moving", "distKm", "load", "avgHr", "maxHr", "np", "avgW", "id"]
+W_COLS = ["date", "ctl", "atl", "ramp", "load", "hrv", "rhr", "sleepSecs", "sleepScore", "sleepQuality", "steps", "weight", "readiness", "vo2max"]
+
+
 def gcal_sync():
     """Приватна синхронізація з Google Calendar через веб-застосунок Apps Script у Google-акаунті власника.
     План + фактичне виконання (час, пульс, навантаження) йдуть лише туди, публічно не зберігаються."""
@@ -625,6 +653,7 @@ def main() -> int:
         except Exception as e:
             status[name]["error"] = "Неочікувана помилка: " + short_err(e)
             traceback.print_exc()
+    others()
     prev = read("status.json") or {}
     hist = (prev.get("history") or [])[-29:]
     sleep_today = False
@@ -633,16 +662,28 @@ def main() -> int:
         sleep_today = bool(G.get("sleepWeek")) and G["sleepWeek"][-1][0] == today.isoformat() and G.get("date") == today.isoformat()
     except Exception:
         pass
+    if status["garmin"]["ok"] is None:  # без Garmin: чи є сон за сьогодні в щоденних показниках
+        w = _MEM.get("wellness.json") or {"cols": [], "rows": []}
+        sleep_today = any(r["date"] == today.isoformat() and r.get("sleepSecs") for r in (dict(zip(w["cols"], x)) for x in w["rows"][-3:]))
     status["sleepToday"] = sleep_today
     status["slot"] = os.environ.get("SLOT") or "manual"
-    hist.append({"at": status["generatedAt"], "intervals": status["intervals"]["ok"], "garmin": status["garmin"]["ok"],
+    # збір вдався, якщо спрацювало головне джерело: intervals.icu, а без нього — хоч одне з підключених
+    src = {k: v["ok"] for k, v in status["sources"].items()}
+    good = status["intervals"]["ok"] if status["intervals"]["ok"] is not None else any([status["garmin"]["ok"], *src.values()])
+    any_src = status["intervals"]["ok"] is not None or status["garmin"]["ok"] is not None or bool(src)
+    hist.append({"at": status["generatedAt"], "ok": bool(good) or not any_src, "intervals": status["intervals"]["ok"], "garmin": status["garmin"]["ok"], **({"src": src} if src else {}),
                  "sleepToday": sleep_today, "slot": status["slot"]})
     status["history"] = hist
     status["gcal"] = gcal_sync()
     write("status.json", status)
     print(json.dumps(status, ensure_ascii=False, indent=2))
-    # падаємо тільки якщо intervals.icu повністю недоступний
-    return 0 if status["intervals"]["parts"].get("wellness", "").startswith("ok") else 1
+    if not any_src:
+        print("::warning::Жодного джерела не підключено: додай секрети за інструкцією на сторінці «Підключення»")
+        return 0
+    # падаємо, тільки якщо головне джерело повністю недоступне
+    if status["intervals"]["ok"] is not None:
+        return 0 if status["intervals"]["parts"].get("wellness", "").startswith("ok") else 1
+    return 0 if good else 1
 
 
 if __name__ == "__main__":

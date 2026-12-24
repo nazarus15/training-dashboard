@@ -1,0 +1,62 @@
+name: Підключення сервісу
+
+# Запускає сторінка «Підключення» після входу в Strava, Oura, WHOOP, Polar або Withings.
+# Код читається з файла події всередині скрипта, щоб не потрапити в журнал кроків. Він одноразовий і без Client Secret марний.
+on:
+  workflow_dispatch:
+    inputs:
+      service:
+        description: "Сервіс (strava, oura, whoop, polar, withings)"
+        required: true
+      code:
+        description: "Одноразовий код входу"
+        required: true
+      redirect:
+        description: "Адреса повернення"
+        required: true
+
+permissions:
+  contents: write
+
+# спільна група з оновленням даних: обидва пишуть data/state.enc
+concurrency:
+  group: update-data
+  cancel-in-progress: false
+
+jobs:
+  connect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Встановити залежності
+        run: pip install -r requirements.txt
+      - name: Обміняти код на токени
+        run: python scripts/connect.py
+        env:
+          STATE_KEY: ${{ secrets.STATE_KEY }}
+          STRAVA_CLIENT_ID: ${{ secrets.STRAVA_CLIENT_ID }}
+          STRAVA_CLIENT_SECRET: ${{ secrets.STRAVA_CLIENT_SECRET }}
+          OURA_CLIENT_ID: ${{ secrets.OURA_CLIENT_ID }}
+          OURA_CLIENT_SECRET: ${{ secrets.OURA_CLIENT_SECRET }}
+          WHOOP_CLIENT_ID: ${{ secrets.WHOOP_CLIENT_ID }}
+          WHOOP_CLIENT_SECRET: ${{ secrets.WHOOP_CLIENT_SECRET }}
+          POLAR_CLIENT_ID: ${{ secrets.POLAR_CLIENT_ID }}
+          POLAR_CLIENT_SECRET: ${{ secrets.POLAR_CLIENT_SECRET }}
+          WITHINGS_CLIENT_ID: ${{ secrets.WITHINGS_CLIENT_ID }}
+          WITHINGS_CLIENT_SECRET: ${{ secrets.WITHINGS_CLIENT_SECRET }}
+      - name: Зберегти
+        # always: Polar може прийняти код, але відмовити в реєстрації — токен усе одно зберігаємо
+        if: always()
+        run: |
+          git config user.name "training-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          [ -f data/state.enc ] && git add data/state.enc
+          if git diff --cached --quiet; then echo "Змін немає"; exit 0; fi
+          git commit -m "Підключення сервісу"
+          for i in 1 2 3; do git pull --rebase --autostash origin main && git push && exit 0; git rebase --abort 2>/dev/null || true; sleep 5; done
+          exit 1

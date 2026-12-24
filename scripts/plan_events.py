@@ -8,15 +8,14 @@ build_events(acts=None, ftp=None) → список подій {uid, date, title,
 import json, re, hashlib
 from datetime import datetime, date, timedelta
 from pathlib import Path
-from zoneinfo import ZoneInfo
 import requests
 
+from siteconf import MAT, MAT_RX, RAW as RAW_BASE, SITE_URL as SITE, TZ
+
 ROOT = Path(__file__).resolve().parent.parent
-TZ = ZoneInfo("Europe/Kyiv")
-RAW = "https://raw.githubusercontent.com/nazarus15/training-dashboard/journal/planned.json"
-SITE = "https://nazarus15.github.io/training-dashboard/"
-SPORT = {"bike": "Вело", "strength": "Силове", "bjj": "БЖЖ", "run": "Біг", "other": "Тренування"}
-COLOR = {"bike": "9", "strength": "6", "bjj": "3", "run": "10", "other": "8"}  # кольори подій Google Calendar
+RAW = RAW_BASE + "planned.json"
+SPORT = {"bike": "Вело", "strength": "Силове", "bjj": MAT, "run": "Біг", "swim": "Плавання", "other": "Тренування"}
+COLOR = {"bike": "9", "strength": "6", "bjj": "3", "run": "10", "swim": "7", "other": "8"}  # кольори подій Google Calendar
 today = datetime.now(TZ).date()
 START, END = today - timedelta(days=30), today + timedelta(days=90)
 
@@ -136,7 +135,7 @@ def strength_minutes(text: str) -> int:
 def sport_of(a) -> str:
     typ, name = a.get("type") or "", a.get("name") or ""
     if re.search(r"Ride$|Cyclocross", typ): return "bike"
-    if typ == "BJJ" or re.search(r"mixed martial|бжж|bjj|jiu", name, re.I): return "bjj"
+    if typ == "BJJ" or MAT_RX.search(name) or MAT_RX.search(typ): return "bjj"
     if typ in ("Strength", "WeightTraining") or re.search(r"strength|силов", name, re.I): return "strength"
     if re.search(r"Run", typ): return "run"
     return "other"

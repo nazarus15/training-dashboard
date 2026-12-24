@@ -11,6 +11,8 @@ on:
     - cron: "*/15 20-23 * * *"
     - cron: "*/15 7-10 * * *"
     - cron: "17 1 * * *"
+    # щогодини — для інших часових поясів і годин збору (картка «Профіль»); поза слотом запуск триває секунди
+    - cron: "41 * * * *"
   # ручний запуск (сайт, кнопка «Оновити дані зараз») або автоматичний ззовні:
   # Apps Script о 23:05, 10:05 і 12:05 за Києвом і сам сайт, якщо оновлення запізнюється, запускають з auto=true —
   # тоді gate.py застосовує ті самі правила слотів, що й для розкладу (зайвий запуск триває секунди).
@@ -59,7 +61,22 @@ jobs:
           INTERVALS_ATHLETE_ID: ${{ secrets.INTERVALS_ATHLETE_ID }}
           GARMIN_PERSONAL_API_KEY: ${{ secrets.GARMIN_PERSONAL_API_KEY }}
           SLOT: ${{ steps.gate.outputs.slot }}
-          GCAL_URL: https://script.google.com/macros/s/AKfycbz7sidAahcGzuyJ-vcuExzQ29349CX3tzsGy3QjBSRYC6Z8VF2IHOWTAoLpNLFlK-S6DA/exec  # адреса веб-застосунку Apps Script (не секрет; захист — GCAL_SECRET)
+          STATE_KEY: ${{ secrets.STATE_KEY }}
+          STRAVA_CLIENT_ID: ${{ secrets.STRAVA_CLIENT_ID }}
+          STRAVA_CLIENT_SECRET: ${{ secrets.STRAVA_CLIENT_SECRET }}
+          STRAVA_API_BASE: ${{ vars.STRAVA_API_BASE }}
+          OURA_CLIENT_ID: ${{ secrets.OURA_CLIENT_ID }}
+          OURA_CLIENT_SECRET: ${{ secrets.OURA_CLIENT_SECRET }}
+          WHOOP_CLIENT_ID: ${{ secrets.WHOOP_CLIENT_ID }}
+          WHOOP_CLIENT_SECRET: ${{ secrets.WHOOP_CLIENT_SECRET }}
+          POLAR_CLIENT_ID: ${{ secrets.POLAR_CLIENT_ID }}
+          POLAR_CLIENT_SECRET: ${{ secrets.POLAR_CLIENT_SECRET }}
+          WITHINGS_CLIENT_ID: ${{ secrets.WITHINGS_CLIENT_ID }}
+          WITHINGS_CLIENT_SECRET: ${{ secrets.WITHINGS_CLIENT_SECRET }}
+          HEVY_API_KEY: ${{ secrets.HEVY_API_KEY }}
+          CUSTOM_URL: ${{ secrets.CUSTOM_URL }}
+          # адреса веб-застосунку Apps Script (не секрет; захист — GCAL_SECRET). В інших репозиторіях — змінна GCAL_URL
+          GCAL_URL: ${{ vars.GCAL_URL || (github.repository == 'nazarus15/training-dashboard' && 'https://script.google.com/macros/s/AKfycbz7sidAahcGzuyJ-vcuExzQ29349CX3tzsGy3QjBSRYC6Z8VF2IHOWTAoLpNLFlK-S6DA/exec') || '' }}
           GCAL_SECRET: ${{ secrets.GCAL_SECRET }}
         run: python scripts/fetch.py
 
@@ -69,6 +86,8 @@ jobs:
 
       - name: Закомітити зміни
         if: always() && steps.gate.outputs.run == 'true'
+        env:
+          DAY_TZ: ${{ steps.gate.outputs.tz }}
         run: |
           git config user.name "training-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -76,7 +95,8 @@ jobs:
           if git diff --cached --quiet; then
             echo "Змін немає"
           else
-            git commit -m "Дані за $(TZ=Europe/Kyiv date +%F)"
-            git pull --rebase --autostash origin main
-            git push
+            git commit -m "Дані за $(TZ=$DAY_TZ date +%F)"
+            # кілька спроб: у коміті можуть бути нові одноразові токени сервісів, губити їх не можна
+            for i in 1 2 3; do git pull --rebase --autostash origin main && git push && exit 0; git rebase --abort 2>/dev/null || true; sleep 5; done
+            exit 1
           fi
