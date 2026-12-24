@@ -61,7 +61,7 @@ window.AUTH = (() => {
     return { code, rec };
   }
   const hasRecovery = async () => { try { return (await keyring()).recovery?.createdAt || null; } catch { return null; } };
-  async function logout() { if (window.MODE?.kind) { location.href = "./?exit=1"; return new Promise(() => { }); } priv = null; await idbSet(null); }
+  async function logout() { priv = null; await idbSet(null); }
 
   // ---------- шифрування об'єктів ----------
   async function pubKey() {
@@ -76,16 +76,13 @@ window.AUTH = (() => {
     return JSON.parse(dec.decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(obj.iv) }, ak, unb64(obj.ct))));
   }
   async function encrypt(obj) {
-    if (window.MODE?.kind) return obj; // демо й локальний режим: усе лишається на пристрої, ключів немає
     const k = crypto.getRandomValues(new Uint8Array(32)), iv = crypto.getRandomValues(new Uint8Array(12));
     const ak = await crypto.subtle.importKey("raw", k, "AES-GCM", false, ["encrypt"]);
     return { v: 1, k: b64(await crypto.subtle.encrypt(RSA, await pubKey(), k)), iv: b64(iv), ct: b64(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, ak, enc.encode(JSON.stringify(obj)))) };
   }
   // data/<name>.enc → об'єкт; якщо зашифрованого нема — data/<name>.json
   async function keyMismatch() { try { if (sessionStorage.getItem("forma-km")) return; sessionStorage.setItem("forma-km", "1"); } catch { } await logout(); location.reload(); }
-  async function load(name) { return window.LAYER ? LAYER.load(name, raw) : raw(name); }
-  async function raw(name) {
-    if (window.MODE?.kind) return MODE.load(name);
+  async function load(name) {
     let r = null; try { r = await fetch(`data/${name}.enc?t=${Date.now()}`); } catch { }
     if (r?.ok) { const j = await r.json(); try { return await decrypt(j); } catch { await keyMismatch(); return null; } }
     try { const r = await fetch(`data/${name}.json?t=${Date.now()}`); if (r.ok) return await r.json(); } catch { }
@@ -97,7 +94,6 @@ window.AUTH = (() => {
   const lsJ = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } };
   const lsW = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } };
   async function health({ fresh = false } = {}) {
-    if (window.MODE?.kind) return { issues: [], status: await MODE.status() };
     const out = [], add = (lvl, area, text) => out.push({ lvl, area, text });
     let S = null;
     try { S = await (await fetch(`data/status.json?t=${Date.now()}`, { cache: "no-store" })).json(); } catch { }
@@ -106,9 +102,8 @@ window.AUTH = (() => {
       if (S.generatedAt) lsW("td_status_at", S.generatedAt);
       const ageH = (Date.now() - new Date(S.generatedAt).getTime()) / 36e5;
       if (ageH > 30) add("warn", "Дані", `Останнє оновлення ${Math.round(ageH)} год тому. Перевір вкладку Actions у репозиторії.`);
-      if (S.intervals?.ok === false) add("bad", "intervals.icu", S.intervals?.error || "Помилка оновлення.");
-      if (S.garmin?.ok === false) add(S.garmin?.dataDate && S.garmin.dataDate >= new Date(Date.now() - 2 * 864e5).toISOString().slice(0, 10) ? "warn" : "bad", "Garmin", S.garmin?.error || "Помилка оновлення.");
-      for (const [k, v] of Object.entries(S.sources || {})) if (v?.ok === false) add("warn", v.name || k, v.error || "Помилка оновлення.");
+      if (!S.intervals?.ok) add("bad", "intervals.icu", S.intervals?.error || "Помилка оновлення.");
+      if (!S.garmin?.ok) add(S.garmin?.dataDate && S.garmin.dataDate >= new Date(Date.now() - 2 * 864e5).toISOString().slice(0, 10) ? "warn" : "bad", "Garmin", S.garmin?.error || "Помилка оновлення.");
     }
     const tok = lsJ("td_gh_token", null);
     if (!tok) add("warn", "GitHub", "Токен не підключено на цьому пристрої: журнал, Планер і налаштування не зберігаються.");
@@ -118,7 +113,7 @@ window.AUTH = (() => {
         const r = window.WK?.checkWrite ? await WK.checkWrite(tok) : "ok";
         if (r !== "offline") { c = { r, at: Date.now(), tok: tok.slice(-6) }; lsW("td_tok_check", c); }
       }
-      if (c && c.r !== "ok") add("bad", "GitHub", { invalid: "Токен невірний або протермінований.", noaccess: "Токен не бачить репозиторій цього сайту.", readonly: "Токен лише читає: потрібне Contents: Read and write." }[c.r] || "Токен не працює.");
+      if (c && c.r !== "ok") add("bad", "GitHub", { invalid: "Токен невірний або протермінований.", noaccess: "Токен не бачить репозиторій training-dashboard.", readonly: "Токен лише читає: потрібне Contents: Read and write." }[c.r] || "Токен не працює.");
       const exp = lsJ("td_tok_exp", null);
       if (exp) { const d = (new Date(exp + "T23:59:59") - Date.now()) / 864e5; if (d < 0) add("bad", "GitHub", `Термін токена минув ${exp}.`); else if (d < 7) add("warn", "GitHub", `Токен діє лише до ${exp}. Онови його (Regenerate token).`); }
     }
@@ -166,9 +161,7 @@ nav.tabs a.attn-warn::after,nav.tabs a.attn-bad::after{content:"";display:inline
 
   function gate(resolve) {
     const g = document.createElement("div"); g.id = "authGate";
-    g.innerHTML = `<form><h1></h1><p>Сайт закритий паролем. На цьому пристрої його треба ввести один раз.</p><input type="password" id="authPw" autocomplete="current-password" placeholder="Пароль або код відновлення" aria-label="Пароль або код відновлення" required><button type="submit">Увійти</button><p class="err" id="authErr" role="alert"></p><p style="font-size:12px">Забув пароль — введи код відновлення з Налаштувань.</p></form>`;
-    g.querySelector("h1").textContent = window.PROF?.name || "Форма";
-    g.querySelector("form").insertAdjacentHTML("beforeend", window.PROF?.foreign ? `<p style="font-size:13px">Це нова копія сайту. <a href="start.html">Почати налаштування</a></p>` : `<p style="font-size:12px"><a href="./?demo=1">Подивитись демо з вигаданими даними</a></p>`);
+    g.innerHTML = `<form><h1>Форма Назара</h1><p>Сайт закритий паролем. На цьому пристрої його треба ввести один раз.</p><input type="password" id="authPw" autocomplete="current-password" placeholder="Пароль або код відновлення" aria-label="Пароль або код відновлення" required><button type="submit">Увійти</button><p class="err" id="authErr" role="alert"></p><p style="font-size:12px">Забув пароль — введи код відновлення з Налаштувань.</p></form>`;
     document.body.appendChild(g);
     const f = g.querySelector("form"), btn = f.querySelector("button");
     setTimeout(() => g.querySelector("input").focus(), 50);
@@ -186,7 +179,6 @@ nav.tabs a.attn-warn::after,nav.tabs a.attn-bad::after{content:"";display:inline
   const ready = new Promise(resolve => {
     const start = async () => {
       fab();
-      if (window.MODE?.kind) { document.documentElement.classList.remove("locked"); return resolve(); }
       priv = await idbGet();
       if (priv) { document.documentElement.classList.remove("locked"); resolve(); } else gate(resolve);
     };
@@ -198,19 +190,19 @@ nav.tabs a.attn-warn::after,nav.tabs a.attn-bad::after{content:"";display:inline
   // Запасний запуск оновлення: розклад GitHub запізнюється на години. Якщо після останнього слоту (23:00 або 10:00 за Києвом)
   // минуло понад 20 хв, а успішного збору ще не було, сайт сам просить GitHub перевірити слот (не частіше ніж раз на 30 хв).
   function kyivNow() {
-    const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: PROF.tz, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date()).map(x => [x.type, x.value]));
+    const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Kyiv", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date()).map(x => [x.type, x.value]));
     return { date: `${p.year}-${p.month}-${p.day}`, h: +p.hour, m: +p.minute };
   }
   function kickUpdate(S) {
     try {
-      if (window.MODE?.kind || !S?.history || !window.WK?.token?.() || !navigator.onLine) return;
-      const k = kyivNow(), mins = k.h * 60 + k.m, E = PROF.slots.evening * 60, M = PROF.slots.morning * 60, hh = m => String(m / 60).padStart(2, "0") + ":00";
+      if (!S?.history || !window.WK?.token?.() || !navigator.onLine) return;
+      const k = kyivNow(), mins = k.h * 60 + k.m;
       // початок поточного слоту як рядок «YYYY-MM-DDTHH:MM» за Києвом (так само записані часи в status.json)
       const prevDay = WK.addDays(k.date, -1);
-      const slotStart = mins >= E ? `${k.date}T${hh(E)}` : mins >= M ? `${k.date}T${hh(M)}` : `${prevDay}T${hh(E)}`;
-      const slotMins = mins >= E ? mins - E : mins >= M ? mins - M : mins + 1440 - E;
+      const slotStart = mins >= 23 * 60 ? `${k.date}T23:00` : mins >= 10 * 60 ? `${k.date}T10:00` : `${prevDay}T23:00`;
+      const slotMins = mins >= 23 * 60 ? mins - 23 * 60 : mins >= 10 * 60 ? mins - 600 : mins + 60;
       if (slotMins < 20) return;
-      const done = S.history.some(h => (h.ok ?? h.intervals) && String(h.at).slice(0, 16) >= slotStart);
+      const done = S.history.some(h => h.intervals && String(h.at).slice(0, 16) >= slotStart);
       if (done) return;
       const last = +(localStorage.getItem("td_kick_at") || 0);
       if (Date.now() - last < 30 * 6e4) return;

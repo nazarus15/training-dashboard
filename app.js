@@ -1,10 +1,4 @@
 "use strict";
-// порожній сайт: даних ще немає — кажемо, що робити, а не показуємо десяток порожніх графіків
-function empty() {
-  document.querySelectorAll("[data-blk]:not(#strip),.hw-banner,#perGlobal").forEach(e => e.hidden = true); document.documentElement.classList.add("nodata");
-  $("updated").textContent = "Даних ще немає";
-  $("strip").outerHTML = `<div class="card" id="emptyCard"><h3>Додай перші дані</h3><p style="margin:0">Підключи сервіс (intervals.icu, Garmin, Strava, Oura, WHOOP, Polar, Withings, Hevy) або завантаж файли з годинника. Графіки з'являться самі.</p><p style="margin:0;display:flex;gap:10px;flex-wrap:wrap"><a class="btn-link" href="connect.html">Підключити дані</a><a class="btn-link ghost" href="./?demo=1">Подивитись демо</a></p></div>`;
-}
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const $ = id => document.getElementById(id);
 const fmtDur = s => { if (s == null) return "—"; const h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60); return h ? `${h}:${String(m).padStart(2, "0")}` : `${m} хв`; };
@@ -21,7 +15,7 @@ const load = name => AUTH.load(name);
 
 AUTH.ready.then(() => Promise.all(["wellness", "activities", "power", "garmin", "status"].map(load)).then(([W, A, P, G, S]) => {
   renderStatus(S);
-  if (!W || !A) return empty();
+  if (!W || !A) { $("strip").innerHTML = `<div class="tile">Не вдалося завантажити дані intervals.icu.</div>`; return; }
   run(W, A, P || {}, G || {});
 }));
 
@@ -29,39 +23,19 @@ AUTH.ready.then(() => Promise.all(["wellness", "activities", "power", "garmin", 
 function renderWeekAlt() { const el = $("waNow"); if (el && window.WA) el.innerHTML = WA.type(WK.today()) ? "· " + WA.pill(WK.today()) : ""; }
 renderWeekAlt(); addEventListener("wa:change", renderWeekAlt);
 function renderStatus(S) {
-  // перелік видів і джерел у шапці: за профілем і статусом збору
-  if ([...PROF.sports].sort().join() !== "bike,bjj,str") $("sportsLine").textContent = PROF.order.filter(k => k !== "other" && k !== "rest").map((k, i) => { const n = PROF.ALL[k].name; return i && k !== "bjj" ? n.toLowerCase() : n; }).join(" + ");
-  // підпис унизу — для профілю, відмінного від site.config.js власника
-  const sl = PROF.slots, stock = S?.intervals?.ok != null && S?.garmin?.ok != null && PROF.tz === "Europe/Kyiv" && `${sl.evening} ${sl.morning} ${sl.retry}` === "23 10 12";
-  if (S && (window.MODE?.kind || !stock)) $("howLine").textContent = window.MODE?.kind ? (MODE.kind === "demo" ? "Це демо: дані вигадані, зміни зникнуть після закриття вкладки." : "Дані беруться з файлів, які ти додав на цьому пристрої.") : `Дані оновлюються о ${sl.evening}:00 і ${sl.morning}:00 (${PROF.tz}), повтор о ${sl.retry}:00, якщо вранці ще не було сну.`;
-  if (!/mixed martial/.test(PROF.mat.match || "")) $("matLine").textContent = "";
-  const src = [S?.intervals?.ok != null && "intervals.icu", S?.garmin?.ok != null && "Garmin Connect", ...Object.values(S?.sources || {}).filter(x => x.ok != null).map(x => x.name)].filter(Boolean);
-  if (window.MODE?.kind) $("srcLine").textContent = MODE.kind === "demo" ? "Дані: вигадані" : "Дані: файли на цьому пристрої"; else if (S) $("srcLine").textContent = src.length ? "Дані: " + src.join(", ") : "Джерела ще не підключено";
   if (S?.generatedAt) $("updated").textContent = `Оновлено: ${new Date(S.generatedAt).toLocaleString("uk-UA", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`;
 }
 
-// Картки, яким джерела цього користувача не дають даних (немає Garmin або вимірювача потужності), не показуються порожніми.
-const NODATA = new Set();
-function markNoData(G, P, acts) {
-  const off = (c, ids) => c && ids.forEach(x => NODATA.add("c:" + x)), sw = G.sleepWeek || [], dl = G.daily || [];
-  if (G.derived) {
-    off(true, ["ціна-тренувань-за-даними-браслета", "intervals-проти-garmin"]);
-    off(!G.loadBalance28, ["баланс-навантаження-за-4-тижні"]); off(!G.hrvNight, ["hrv-протягом-минулої-ночі"]); off(!G.sleepNight?.needActual, ["потреба-сну-і-режим"]);
-    off(!dl.some(r => r[3] != null || r[2] != null), ["body-battery-і-стрес-за-4-тижні"]); off(!sw.some(r => r[3] != null), ["фази-сну-за-останні-7-ночей"]); off(!sw.some(r => r[7] != null || r[8] != null), ["нічні-показники-дихання-і-spo"]);
-  }
-  off(!P.curve?.length, ["близькість-до-рекордів", "скільки-втримаєш", "крива-потужності-за-42-дні", "моделі-ftp", "перевірка-ftp"]); off(!P.curve?.length && !P.rankGroup, ["перцентиль-у-intervals-icu"]);
-  off(!P.curve?.length && !acts.some(a => a.np), ["аеробна-ефективність-заїздів-зі-станка"]);
-}
 // ---------- конструктор огляду: приховані блоки з Налаштувань ----------
 function applyLayout(s) {
   const hidden = new Set(s?.overview?.hidden || []);
-  document.querySelectorAll("[data-blk]").forEach(el => { el.hidden = hidden.has(el.dataset.blk) || PROF.blkOff(el.dataset.blk) || NODATA.has(el.dataset.blk); });
+  document.querySelectorAll("[data-blk]").forEach(el => { el.hidden = hidden.has(el.dataset.blk); });
   document.querySelectorAll("section[data-blk]").forEach(sec => { const cards = sec.querySelectorAll(".card[data-blk]"); if (cards.length && [...cards].every(c => c.hidden)) sec.hidden = true; });
-  document.querySelectorAll("#strip .tile[data-tile]").forEach(el => { el.hidden = hidden.has("t:" + el.dataset.tile) || PROF.blkOff("t:" + el.dataset.tile); });
+  document.querySelectorAll("#strip .tile[data-tile]").forEach(el => { el.hidden = hidden.has("t:" + el.dataset.tile); });
   if (typeof fillStrip === "function") fillStrip();
 }
 try { applyLayout(JSON.parse(localStorage.getItem("td_settings_cache") || "null")); } catch { }
-fetch(`https://raw.githubusercontent.com/${PROF.repo}/journal/settings.json?t=${Date.now()}`, { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(s => { let c = null; try { c = JSON.parse(localStorage.getItem("td_settings_cache") || "null"); } catch { } if (s && (!c?.updatedAt || (s.updatedAt || "") >= c.updatedAt)) { try { localStorage.setItem("td_settings_cache", JSON.stringify(s)); } catch { } applyLayout(s); } }).catch(() => { });
+fetch(`https://raw.githubusercontent.com/nazarus15/training-dashboard/journal/settings.json?t=${Date.now()}`, { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(s => { let c = null; try { c = JSON.parse(localStorage.getItem("td_settings_cache") || "null"); } catch { } if (s && (!c?.updatedAt || (s.updatedAt || "") >= c.updatedAt)) { try { localStorage.setItem("td_settings_cache", JSON.stringify(s)); } catch { } applyLayout(s); } }).catch(() => { });
 
 // сітка показників без «дірок»: останній плитка в неповному ряду розтягується до кінця ряду
 function fillStrip() {
@@ -85,32 +59,23 @@ const PER = { cfg: {}, glob: lsJ("td_per_glob", null), own: lsJ("td_per_own", {}
 // ефективний період у днях: свій у картці → загальний → типовий; не довший за наявні дані
 function perDays(id) { const c = PER.cfg[id]; if (!c) return 90; const v = PER.own[id] ?? PER.glob ?? c.def; return Math.min(v, c.max || v); }
 function perChips(id) {
-  const c = PER.cfg[id]; if (!c) return "";
-  const cur = PER.own[id] ?? PER.glob ?? c.def;
+  const c = PER.cfg[id], cur = PER.own[id] ?? PER.glob ?? c.def;
   let firstAbove = true;
   return PERIODS.map(([d, t]) => {
-    // варіанти, довші за наявні дані, не показуємо: замість першого з них — «усе»
-    const over = c.max && d > c.max + 3; if (over && !firstAbove) return ""; if (over) firstAbove = false;
-    return `<button type="button" data-per="${id}" data-d="${d}" aria-pressed="${over ? cur >= d : d === cur}"${over ? ` title="Усі наявні дані: ${c.max} дн."` : ""}>${over ? "усе" : t}</button>`;
+    // варіанти довші за наявні дані вимкнені, крім першого — він означає «усе, що є»
+    const over = c.max && d > c.max + 3; const dis = over && !firstAbove; if (over) firstAbove = false;
+    return `<button type="button" data-per="${id}" data-d="${d}" aria-pressed="${d === cur}"${dis ? ` disabled title="Даних лише за ${Math.round(c.max / 7)} тиж."` : over ? ` title="Усі наявні дані: ${Math.round(c.max / 7)} тиж."` : ""}>${t}</button>`;
   }).join("");
 }
 function perMount() {
   for (const id of Object.keys(PER.cfg)) {
-    const el = $(PER.cfg[id].el || id); let box = document.querySelector(`.per[data-for="${id}"]`); const card = el?.closest(".card") || box?.parentElement; if (!card) continue;
+    const el = $(PER.cfg[id].el || id); const card = el?.closest(".card"); if (!card) continue;
+    let box = card.querySelector(`.per[data-for="${id}"]`);
     if (!box) { box = document.createElement("div"); box.className = "per"; box.dataset.for = id; box.setAttribute("role", "group"); box.setAttribute("aria-label", "Період"); (card.querySelector("h3") || card.firstElementChild).after(box); }
     box.innerHTML = perChips(id);
-    // обрано довше, ніж є даних: кажемо прямо, інакше здається, що графік не оновився
-    const c = PER.cfg[id], want = PER.own[id] ?? PER.glob ?? c.def; let s = card.querySelector(`.per-max[data-for="${id}"]`);
-    if (c.max && want > c.max + 3) { if (!s) { s = document.createElement("p"); s.className = "note per-max"; s.dataset.for = id; box.after(s); } s.textContent = `Показано все, що є: ${c.max} дн.`; } else s?.remove();
   }
   const g = $("perGlobal"); if (g) { const cur = PER.glob; g.querySelector(".per").innerHTML = PERIODS.map(([d, t]) => `<button type="button" data-perg="${d}" aria-pressed="${d === cur}">${t}</button>`).join(""); g.querySelector("[data-perreset]").hidden = !Object.keys(PER.own).length && PER.glob == null; }
 }
-// клітинка календаря навантаження: на телефоні підказки при наведенні немає, тож показуємо день рядком під таблицею
-document.addEventListener("click", e => {
-  const td = e.target.closest(".heatt td[title]"); if (!td) return;
-  const t = td.closest("table"); let p = t.nextElementSibling; if (!p?.classList.contains("heat-say")) { p = document.createElement("p"); p.className = "note heat-say"; p.setAttribute("aria-live", "polite"); t.after(p); }
-  t.querySelector("td.on")?.classList.remove("on"); td.classList.add("on"); p.textContent = td.title;
-});
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-per]");
   if (b) { const id = b.dataset.per; PER.own[id] = +b.dataset.d; lsW("td_per_own", PER.own); perMount(); PER.on[id]?.(); return; }
@@ -131,9 +96,16 @@ function run(W, A, P, G) {
   (G.activities || []).filter(g => /strength|fitness_equipment|hiit/i.test(g.type || "")).forEach(g => {
     if (!acts.some(a => Math.abs(tmin(a.date) - tmin(g.start)) < 6)) acts.push({ date: g.start, type: "Strength", name: g.name || "Силове", moving: g.durS, kcal: g.kcal, avgHr: g.avgHr, maxHr: g.maxHr, load: null, device: "Garmin" });
   });
-  // вид спорту і перелік видів — з профілю (profile.js): вимкнені збираються в «Інше»
-  const sportOf = PROF.sportOf;
-  const SPORTS = Object.fromEntries(PROF.order.map(k => [k, [PROF.ALL[k].name, PROF.ALL[k].color]]));
+  const isMMA = a => /mixed martial|бжж|bjj|jiu/i.test(a.name || "");
+  const sportOf = a => {
+    if (/Ride$|Cyclocross/.test(a.type || "")) return "bike";
+    if (a.type === "BJJ") return "bjj";
+    if (isMMA(a)) return "bjj"; // Garmin записує БЖЖ як «Mixed Martial Arts» — усе це БЖЖ
+    if (a.type === "Strength" || a.type === "WeightTraining" || /strength|силов/i.test(a.name || "")) return "str";
+    if (/Hike|SUP|StandUpPaddling|Swim|Kayak|Rowing|Ski/.test(a.type || "")) return "rest";
+    return "other";
+  };
+  const SPORTS = { bike: ["Велосипед", "--z2"], bjj: ["БЖЖ", "--accent-3"], str: ["Сила", "--accent-2"], other: ["Інше", "--z1"], rest: ["Похід / SUP", "--z3"] };
   acts.forEach(a => { a.sport = sportOf(a); a.day = a.date.slice(0, 10); });
   acts.sort((a, b) => a.date < b.date ? -1 : 1);
 
@@ -152,13 +124,9 @@ function run(W, A, P, G) {
   const loadByDay = {}; acts.forEach(a => { if (a.load) loadByDay[a.day] = (loadByDay[a.day] || 0) + a.load; });
   // для модулів поверх Огляду (forecast.js, health-watch.js тощо): дані вже розібрані
   window.OV = { wr, acts, today, loadByDay, SPORTS, P, G };
-  markNoData(G, P, acts);
-  // дані з файлів застаріли: кажемо про це прямо
-  const lastDay = [acts.at(-1)?.day, [...wr].reverse().find(r => r.hrv || r.rhr || r.sleepSecs || r.weight || r.steps)?.date].filter(Boolean).sort().at(-1);
-  if (G.derived && lastDay && lastDay < WK.addDays(WK.today(), -7)) $("strip").insertAdjacentHTML("beforebegin", `<div class="card" id="staleCard"><p style="margin:0">Останні дані — за ${dShort(lastDay)}${lastDay.slice(0, 4) !== WK.today().slice(0, 4) ? "." + lastDay.slice(0, 4) : ""}. <a href="connect.html">Додати свіжіші</a></p></div>`);
   const mondayOf = d => { const dt = new Date(d + "T12:00:00"); const wd = (dt.getDay() + 6) % 7; dt.setDate(dt.getDate() - wd); return dt.toISOString().slice(0, 10); };
   // тижні від since до поточного, навіть без тренувань (пропуски видно нулем)
-  const blankW = () => Object.fromEntries([...PROF.order, "secs"].map(k => [k, 0]));
+  const blankW = () => ({ bike: 0, bjj: 0, str: 0, other: 0, rest: 0, secs: 0 });
   function weeksFrom(since) {
     const weeks = {};
     acts.forEach(a => { const w = mondayOf(a.day); if (w < mondayOf(since)) return; weeks[w] ??= blankW(); weeks[w][a.sport] += a.load || 0; weeks[w].secs += a.moving || 0; });
@@ -204,7 +172,6 @@ function run(W, A, P, G) {
     cPmc: { def: 182, max: wDays }, cWeek: { def: 91, max: aDays }, cAcute: { def: 42, max: G.loadHistory?.length || 0 }, cMono: { def: 91, max: wDays },
     cHrv: { def: 91, max: hDays }, cSleep: { def: 91, max: wDays }, cBB: { def: 28, max: G.daily?.length || 0 }, cHrz: { def: 42, max: aDays },
     heat: { def: 70, max: wDays, el: "heat" }, cmp: { def: 70, max: gaDays, el: "cmpLoad" }, cost: { def: 28, max: gaDays, el: "costTbl" },
-    wt: { def: 91, max: wDays, el: "wtChart" }, cv: { def: 91, max: hDays, el: "mxCv" }, endur: { def: 91, max: aDays, el: "endBody" },
   };
 
   // ---------- readiness (власний розрахунок) ----------
@@ -248,9 +215,6 @@ function run(W, A, P, G) {
       <div class="rrows">${R.comps.map(([n, s, w, d]) => `<div class="rrow"><span class="top"><span>${n}</span><b>${s}</b></span><span class="rbar"><i style="width:${s}%;background:var(${col(s)})"></i></span><small>${esc(d)} · вага ${Math.round(w * 100)}%</small></div>`).join("")}</div>`;
   } else $("readiness").innerHTML = `<p class="note">Немає даних Garmin.</p>`;
 
-  // для нового дизайну (v2.js, metrics.js)
-  Object.assign(window.OV, { R, HV, ready: true });
-
   // ---------- strip ----------
   const tsbZone = t => t > 5 ? ["Свіжий", "acc"] : t >= -10 ? ["Сіра зона", "grey"] : t >= -30 ? ["Оптимальна", "good"] : ["Ризик", "bad"];
   const hw = G.hrvWeek?.at(-1);
@@ -281,10 +245,7 @@ function run(W, A, P, G) {
   else if (pRides.length) ins.push(["--grey", "Аеробна стійкість", "Серед останніх заїздів немає рівних аеробних від 45 хв, тому decoupling не рахується: в інтервальних він не показовий."]);
   if (P.models?.length && ftp) { const fs = P.models.map(m => m[1]).filter(Boolean); const lo = Math.min(...fs), hi = Math.max(...fs); const c20 = P.curve?.find(c => c[0] === 1200)?.[1]; ins.push([ftp > hi * 1.03 ? "--warn" : "--accent", "FTP проти моделей", `Встановлено <b>${ftp} Вт</b>. Моделі intervals.icu за кривою 42 днів: <b>${lo}–${hi} Вт</b>${c20 ? `, найкращі 20 хв за 42 дні <b>${c20} Вт</b> (×0,95 = ${Math.round(c20 * .95)})` : ""}. Без максимальних зусиль ці оцінки занижені — порівняння з останнім тестом у картці «Перевірка FTP».`]); }
   if (Z.lthr && Z.maxHr) { const pct = Math.round(Z.lthr / Z.maxHr * 100); ins.push([pct > 93 ? "--warn" : "--good", "Зони пульсу", `Макс. пульс у налаштуваннях <b>${Z.maxHr}</b>, LTHR <b>${Z.lthr}</b>, це ${pct}% від максимуму. Зазвичай поріг ≈ 88–92%. ${pct > 93 ? "Поріг надто близько до максимуму: один із двох, імовірно, неточний. Тест на поріг з нагрудним пульсометром уточнить зони." : ""}`]); }
-  ins.push(["--grey", "Структура 6 тижнів", `${PROF.sports.length === 3 && ["bjj", "bike", "str"].every(PROF.on) ? `БЖЖ <b>${cnt("bjj")}</b> разів (${fx(hrsOf("bjj"))} год), велосипед <b>${cnt("bike")}</b> (${fx(hrsOf("bike"))} год), силових <b>${cnt("str")}</b>` : PROF.order.filter(k => k !== "other" && k !== "rest").map(k => `${esc(PROF.ALL[k].name)}: <b>${cnt(k)}</b> (${fx(hrsOf(k), 1)} год)`).join(", ")}. Монотонність тижня <b>${lastMono.mono ?? "—"}</b>${(lastMono.mono ?? 0) > 2 ? ", тиждень надто одноманітний" : ""}.`]);
-  // у користувача без частини джерел деякі висновки не мають підстав: показуємо лише ті, де є дані
-  const some = { "Відновлення": hrv30 || rhr30, "Динаміка фітнесу": acts.some(a => a.day >= since42) && today.ctl >= 1, "Розподіл інтенсивності": lowPct + midPct + hiPct > 0 && acts.some(a => a.hrZones && a.day >= since42), "Зони пульсу": acts.some(a => a.avgHr && a.day >= since42) };
-  if (G.derived) for (let i = ins.length - 1; i >= 0; i--) if (ins[i][1] in some && !some[ins[i][1]]) ins.splice(i, 1);
+  ins.push(["--grey", "Структура 6 тижнів", `БЖЖ <b>${cnt("bjj")}</b> разів (${fx(hrsOf("bjj"))} год), велосипед <b>${cnt("bike")}</b> (${fx(hrsOf("bike"))} год), силових <b>${cnt("str")}</b>. Монотонність тижня <b>${lastMono.mono ?? "—"}</b>${(lastMono.mono ?? 0) > 2 ? ", тиждень надто одноманітний" : ""}.`]);
   $("insights").innerHTML = ins.map(([c, h, p]) => `<div class="ins" style="--c:var(${c})"><h3>${h}</h3><p>${p}</p></div>`).join("");
 
   // ---------- kv blocks ----------
@@ -328,7 +289,7 @@ function run(W, A, P, G) {
     const nd = perDays("cost"), ga = (G.activities || []).filter(a => a.start >= shift(today.date, -nd)).slice().reverse();
     if (!ga.length) { $("costTbl").innerHTML = `<tr><td>Немає даних Garmin за цей період.</td></tr>`; $("costKv").innerHTML = ""; $("costList").innerHTML = ""; return; }
     const pn = nd % 7 ? `${nd} дн.` : `${nd / 7} тиж.`;
-    const TYPE = t => /martial/.test(t || "") ? PROF.ALL.bjj.name : /cycl|bik|ride/.test(t || "") ? "Велосипед" : /strength/.test(t || "") ? "Сила" : /walk|hik/.test(t || "") ? "Ходьба" : (t || "Інше");
+    const TYPE = t => /martial/.test(t || "") ? "БЖЖ" : /cycl|bik|ride/.test(t || "") ? "Велосипед" : /strength/.test(t || "") ? "Сила" : /walk|hik/.test(t || "") ? "Ходьба" : (t || "Інше");
     const LBL = { RECOVERY: "відновлення", AEROBIC_BASE: "аеробна база", TEMPO: "темп", LACTATE_THRESHOLD: "поріг", VO2MAX: "VO2max", ANAEROBIC_CAPACITY: "анаеробна ємність", SPEED: "швидкість" };
     const groups = {}; ga.forEach(a => (groups[TYPE(a.type)] ??= []).push(a));
     $("costKv").innerHTML = Object.entries(groups).map(([k, arr]) => `<dt>${k}: ${arr.length} за ${pn}, у середньому</dt><dd>навант. ${fx(avg(arr.map(a => a.load)))} · TE ${fx(avg(arr.map(a => a.aTE)), 1)} / ${fx(avg(arr.map(a => a.anTE)), 1)} · Body Battery ${fx(avg(arr.map(a => a.bb)))} · піт ${fx(avg(arr.map(a => a.water)))} мл</dd>`).join("");
@@ -357,7 +318,7 @@ function run(W, A, P, G) {
   } else $("balance").innerHTML = `<p class="note">Немає даних Garmin.</p>`;
 
   // ---------- heatmap: intervals.icu і Garmin, однаковий вигляд ----------
-  const gSport = t => { const k = /martial/.test(t || "") ? "bjj" : /cycl|bik|ride/i.test(t || "") ? "bike" : /strength/i.test(t || "") ? "str" : /run/i.test(t || "") ? "run" : /swim/i.test(t || "") ? "swim" : "other"; return PROF.on(k) ? k : "other"; };
+  const gSport = t => /martial/.test(t || "") ? "bjj" : /cycl|bik|ride/.test(t || "") ? "bike" : /strength/.test(t || "") ? "str" : "other";
   const gActs = (G.activities || []).filter(a => a.start).map(a => ({ day: a.start.slice(0, 10), sport: gSport(a.type), load: a.load || 0, secs: a.durS || 0 }));
   const gLoadByDay = {}; gActs.forEach(a => { if (a.load) gLoadByDay[a.day] = Math.round(((gLoadByDay[a.day] || 0) + a.load) * 10) / 10; });
   function heatmap(el, loadMap, list, col) {
@@ -366,7 +327,7 @@ function run(W, A, P, G) {
     const sportsByDay = {}; list.forEach(a => { (sportsByDay[a.day] ??= new Set()).add(a.sport); });
     // насиченість — відносно «важкого дня» саме цієї платформи (90-й перцентиль), бо шкали різні
     const vals = Object.values(loadMap).filter(Boolean).sort((x, y) => x - y), top = Math.max(30, vals[Math.floor(vals.length * .9)] || 120);
-    const cell = d => { const l = Math.round(loadMap[d] || 0); const s = sportsByDay[d] ? [...sportsByDay[d]].map(x => SPORTS[x][0]).join(", ") : "відпочинок"; const op = l ? 0.18 + 0.82 * Math.min(1, l / top) : 0; return `<td title="${dShort(d)}: ${s}, навантаження ${l}"><div class="hc" style="background:${l ? `color-mix(in srgb,var(${col}) ${Math.round(op * 100)}%,var(--panel))` : "var(--bg)"};color:${op > .55 ? "var(--panel)" : "var(--muted)"}">${l || (sportsByDay[d] ? "·" : "")}</div></td>`; };
+    const cell = d => { const l = Math.round(loadMap[d] || 0); const s = sportsByDay[d] ? [...sportsByDay[d]].map(x => SPORTS[x][0]).join(", ") : "відпочинок"; const op = l ? 0.18 + 0.82 * Math.min(1, l / top) : 0; return `<td title="${d}: ${s}, навантаження ${l}"><div class="hc" style="background:${l ? `color-mix(in srgb,var(${col}) ${Math.round(op * 100)}%,var(--panel))` : "var(--bg)"};color:${op > .55 ? "var(--panel)" : "var(--muted)"}">${l || (sportsByDay[d] ? "·" : "")}</div></td>`; };
     let html = `<table class="heatt"><thead><tr><th class="l">Тиждень</th>${["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"].map(x => `<th>${x}</th>`).join("")}<th class="sum">Σ</th></tr></thead><tbody>`;
     let total = 0;
     Object.keys(wkMap).sort().forEach(m => { const ds = wkMap[m]; const wd = (new Date(ds[0] + "T12:00:00").getDay() + 6) % 7; const sum = Math.round(ds.reduce((x, d) => x + (loadMap[d] || 0), 0)); html += `<tr><td class="l wk">${dShort(m)}</td>${"<td></td>".repeat(wd)}${ds.map(cell).join("")}${"<td></td>".repeat(Math.max(0, 7 - wd - ds.length))}<td class="num sum">${sum}</td></tr>`; total += sum; });
@@ -386,7 +347,7 @@ function run(W, A, P, G) {
     const iA = acts.filter(a => a.day >= sinceC && a.load), gA = gActs.filter(a => a.day >= sinceC && a.load);
     const usedG = new Set(), pairs = [];
     for (const a of iA) { const g = gA.find(x => !usedG.has(x) && x.day === a.day && x.sport === a.sport); if (g) { usedG.add(g); pairs.push([a, g]); } }
-    const rows = ["bjj", "bike", "run", "swim", "str", "other"].filter(PROF.on).map(sp => { const ps = pairs.filter(p => p[0].sport === sp); if (!ps.length) return null; const si = ps.reduce((t, p) => t + p[0].load, 0), sg = ps.reduce((t, p) => t + p[1].load, 0); return { sp, n: ps.length, ai: si / ps.length, ag: sg / ps.length, k: sg / si }; }).filter(Boolean);
+    const rows = ["bjj", "bike", "str", "other"].map(sp => { const ps = pairs.filter(p => p[0].sport === sp); if (!ps.length) return null; const si = ps.reduce((t, p) => t + p[0].load, 0), sg = ps.reduce((t, p) => t + p[1].load, 0); return { sp, n: ps.length, ai: si / ps.length, ag: sg / ps.length, k: sg / si }; }).filter(Boolean);
     const ti = iA.reduce((t, a) => t + a.load, 0), tg = gA.reduce((t, a) => t + a.load, 0);
     const onlyI = iA.length - pairs.length, onlyG = gA.length - usedG.size;
     const n1 = v => fx(v, 1).replace(".", ",");
@@ -458,6 +419,8 @@ function run(W, A, P, G) {
   renderTable();
 
   // ---------- charts ----------
+  if (typeof Chart === "undefined") return;
+  const charts = [];
   const bands = defs => ({ id: "bands", beforeDatasetsDraw(c) { const { ctx, chartArea: a, scales } = c; defs().forEach(([axis, lo, hi, col]) => { const s = scales[axis]; if (!s) return; const y1 = s.getPixelForValue(Math.min(hi, s.max)), y2 = s.getPixelForValue(Math.max(lo, s.min)); ctx.save(); ctx.fillStyle = col; ctx.fillRect(a.left, y1, a.right - a.left, y2 - y1); ctx.restore(); }); } });
   const gHas = { acute: !!G.loadHistory?.length, stages: !!G.sleepWeek?.length, hyp: !!G.hrvNight?.length, bb: !!G.daily?.length };
   if (!gHas.acute) noData("cAcute", "Немає даних Garmin.");
@@ -466,18 +429,23 @@ function run(W, A, P, G) {
   if (!gHas.bb) noData("cBB", "Немає даних Garmin.");
   if (!P.curve?.length) noData("cCurve", "Немає кривої потужності.");
 
-  // кожен графік — окрема функція: зміна періоду перемальовує лише свій, а помилка в одному не зупиняє решту
-  const DEF = {}, sinceOf = id => shift(today.date, -perDays(id) + 1), gridOf = () => ({ color: alpha("--line", 0.7) });
-  DEF.cPmc = big => { const grid = gridOf();
+  function build() {
+    charts.forEach(c => c.destroy()); charts.length = 0;
+    Chart.defaults.font.family = css("--f-body"); Chart.defaults.font.size = 11;
+    Chart.defaults.color = css("--muted"); Chart.defaults.borderColor = alpha("--line", 1);
+    Chart.defaults.plugins.legend.display = false; Chart.defaults.maintainAspectRatio = false;
+    const grid = { color: alpha("--line", 0.7) };
+    const mk = (id, cfg) => { const el = $(id); if (el && el.tagName === "CANVAS") charts.push(new Chart(el, cfg)); };
+
+    const sinceOf = id => shift(today.date, -perDays(id) + 1);
     const pm = wr.filter(r => r.date >= sinceOf("cPmc"));
-    // прогноз за планом (forecast.js): дні після сьогодні пунктиром; минуле — як було.
-    // У картці — не довший за третину періоду, щоб не стискав минуле; повністю — у докладному вигляді
-    const fcAll = window.FC?.days?.() || [], fc = big ? fcAll : fcAll.slice(0, Math.max(7, Math.round(pm.length / 3)));
-    const maxLoad = Math.max(60, ...pm.map(r => loadByDay[r.date] || 0), ...fc.map(d => d.load || 0));
-    const yMax = Math.max(60, Math.ceil(Math.max(...pm.map(r => Math.max(r.ctl || 0, r.atl || 0)), ...fc.map(d => Math.max(d.ctl, d.atl))) / 10) * 10 + 10);
+    const maxLoad = Math.max(60, ...pm.map(r => loadByDay[r.date] || 0), ...(window.FC?.days?.() || []).map(d => d.load || 0));
+    const yMax = Math.max(60, Math.ceil(Math.max(...pm.map(r => Math.max(r.ctl || 0, r.atl || 0)), ...(window.FC?.days?.() || []).map(d => Math.max(d.ctl, d.atl))) / 10) * 10 + 10);
+    // прогноз за планом (forecast.js): дні після сьогодні пунктиром; минуле — як було
+    const fc = window.FC?.days?.() || [];
     const pad = arr => arr.concat(fc.map(() => null)), at = (k, i) => i === pm.length - 1 ? pm[i][k] : null;
     const fcSet = (label, key, color, axis, w) => ({ type: "line", label, data: pm.map((r, i) => at(key, i)).concat(fc.map(d => d[key])), borderColor: color, borderDash: [5, 4], borderWidth: w, pointRadius: 0, tension: .3, yAxisID: axis, order: 0, spanGaps: false });
-    return { dates: pm.map(r => r.date).concat(fc.map(d => d.date)), data: { labels: pm.map(r => dShort(r.date)).concat(fc.map(d => dShort(d.date))), datasets: [
+    mk("cPmc", { data: { labels: pm.map(r => dShort(r.date)).concat(fc.map(d => dShort(d.date))), datasets: [
       { type: "bar", label: "Навантаження", data: pad(pm.map(r => loadByDay[r.date] || null)), backgroundColor: alpha("--z1", 0.55), yAxisID: "y", order: 3, barPercentage: 1, categoryPercentage: .9 },
       { type: "line", label: "Фітнес", data: pad(pm.map(r => r.ctl)), borderColor: css("--accent"), backgroundColor: alpha("--accent", 0.12), fill: "origin", borderWidth: 2.5, pointRadius: 0, tension: .3, yAxisID: "y2", order: 1 },
       { type: "line", label: "Втома", data: pad(pm.map(r => r.atl)), borderColor: css("--accent-3"), borderWidth: 1.5, pointRadius: 0, tension: .3, yAxisID: "y2", order: 2 },
@@ -489,101 +457,94 @@ function run(W, A, P, G) {
       x: { grid: { display: false }, ticks: { maxTicksLimit: 12 } },
       y: { position: "right", grid: { display: false }, title: { display: true, text: "навантаження" }, max: Math.ceil(maxLoad * 1.4 / 20) * 20 },
       y2: { position: "left", grid, min: 0, max: yMax, title: { display: true, text: "CTL / ATL" } },
-      y3: { display: false, min: -40, max: 80 } } }, plugins: [bands(() => [["y3", -30, -10, alpha("--good", 0.10)], ["y3", -10, 5, alpha("--grey", 0.10)], ["y3", -40, -30, alpha("--bad", 0.10)]])] }; };
+      y3: { display: false, min: -40, max: 80 } } }, plugins: [bands(() => [["y3", -30, -10, alpha("--good", 0.10)], ["y3", -10, 5, alpha("--grey", 0.10)], ["y3", -40, -30, alpha("--bad", 0.10)]])] });
 
-  DEF.cWeek = () => { const grid = gridOf();
-    const order = PROF.order;
+    const order = ["bike", "bjj", "str", "other", "rest"];
     $("lgWeek").innerHTML = order.map(s => `<span><i style="background:var(${SPORTS[s][1]})"></i>${SPORTS[s][0]}</span>`).join("") + `<span><i style="background:var(--ink)"></i>Години</span>`;
     const { weeks, weekKeys } = weeksFrom(sinceOf("cWeek"));
-    return { dates: weekKeys, data: { labels: weekKeys.map(dShort), datasets: [
+    mk("cWeek", { data: { labels: weekKeys.map(dShort), datasets: [
       ...order.map(s => ({ type: "bar", label: SPORTS[s][0], data: weekKeys.map(w => weeks[w][s] || 0), backgroundColor: css(SPORTS[s][1]), stack: "l", order: 2 })),
       // лінія годин поверх стовпчиків (менший order — малюється вище), з обвідкою, щоб її було видно на будь-якому кольорі
       { type: "line", label: "Години", data: weekKeys.map(w => +(weeks[w].secs / 3600).toFixed(1)), borderColor: css("--ink"), borderWidth: 3, pointRadius: 4.5, pointBorderWidth: 2, pointBorderColor: css("--panel"), pointBackgroundColor: css("--ink"), yAxisID: "h", order: 0, tension: .25 } ] },
-      options: { interaction: { mode: "index", intersect: false }, scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, grid, title: { display: true, text: "навантаження" } }, h: { position: "right", grid: { display: false }, min: 0, ticks: { color: css("--ink") }, title: { display: true, text: "год", color: css("--ink") } } } } }; };
+      options: { interaction: { mode: "index", intersect: false }, scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, grid, title: { display: true, text: "навантаження" } }, h: { position: "right", grid: { display: false }, min: 0, ticks: { color: css("--ink") }, title: { display: true, text: "год", color: css("--ink") } } } } });
 
-  if (gHas.acute) DEF.cAcute = () => { const grid = gridOf(), sh = G.loadHistory.slice(-perDays("cAcute")); return { dates: sh.map(r => r[0]), note: "Зелена смуга — безпечний коридор", type: "line", data: { labels: sh.map(r => dShort(r[0])), datasets: [
+    if (gHas.acute) { const sh = G.loadHistory.slice(-perDays("cAcute")); mk("cAcute", { type: "line", data: { labels: sh.map(r => dShort(r[0])), datasets: [
       { label: "Мін. коридор", data: sh.map(r => Math.round(r[2] * .8)), borderWidth: 0, pointRadius: 0, fill: false },
       { label: "Макс. коридор", data: sh.map(r => Math.round(r[2] * 1.5)), borderWidth: 0, pointRadius: 0, fill: "-1", backgroundColor: alpha("--good", 0.16) },
       { label: "Хронічне", data: sh.map(r => r[2]), borderColor: css("--accent"), borderWidth: 2, pointRadius: 0, tension: .3 },
       { label: "Гостре", data: sh.map(r => r[1]), borderColor: css("--accent-2"), borderWidth: 2.5, pointRadius: 2, tension: .3 } ] },
-      options: { interaction: { mode: "index", intersect: false }, plugins: { tooltip: { filter: i => i.datasetIndex > 1, callbacks: { afterBody: it => `ACWR ${sh[it[0].dataIndex][3] ?? "—"}` } } }, scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 8 } }, y: { grid, min: 0 } } } }; };
+      options: { interaction: { mode: "index", intersect: false }, plugins: { tooltip: { filter: i => i.datasetIndex > 1, callbacks: { afterBody: it => `ACWR ${sh[it[0].dataIndex][3] ?? "—"}` } } }, scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 8 } }, y: { grid, min: 0 } } } }); }
 
-  DEF.cMono = () => { const grid = gridOf();
     const mo = mono.filter(m => m.d >= sinceOf("cMono"));
-    return { dates: mo.map(m => m.d), data: { labels: mo.map(m => dShort(m.d)), datasets: [
+    mk("cMono", { data: { labels: mo.map(m => dShort(m.d)), datasets: [
       { type: "line", label: "Монотонність", data: mo.map(m => m.mono), borderColor: css("--accent-3"), borderWidth: 2, pointRadius: 0, tension: .25, yAxisID: "y" },
       { type: "bar", label: "Strain", data: mo.map(m => m.strain), backgroundColor: alpha("--z1", 0.45), yAxisID: "s" } ] },
-      options: { interaction: { mode: "index", intersect: false }, scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 8 } }, y: { grid, min: 0, max: 2.5, title: { display: true, text: "монотонність" } }, s: { position: "right", grid: { display: false }, title: { display: true, text: "strain" } } } }, plugins: [bands(() => [["y", 2, 2.5, alpha("--bad", 0.10)]])] }; };
+      options: { interaction: { mode: "index", intersect: false }, scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 8 } }, y: { grid, min: 0, max: 2.5, title: { display: true, text: "монотонність" } }, s: { position: "right", grid: { display: false }, title: { display: true, text: "strain" } } } }, plugins: [bands(() => [["y", 2, 2.5, alpha("--bad", 0.10)]])] });
 
-  DEF.cHrv = () => { const grid = gridOf();
     const hb = G.hrvBaseline;
     const hv = hrvRows.filter(r => r.date >= sinceOf("cHrv")), hp = hv.length > 120 ? 0 : hv.length > 60 ? 2 : 3;
-    return { dates: hv.map(r => r.date), note: hb ? "Зелена смуга — збалансований діапазон Garmin" : "", type: "line", data: { labels: hv.map(r => dShort(r.date)), datasets: [
+    mk("cHrv", { type: "line", data: { labels: hv.map(r => dShort(r.date)), datasets: [
       { label: "HRV", data: hv.map(r => r.hrv), borderColor: alpha("--accent", 0.6), backgroundColor: css("--accent"), pointRadius: hp, borderWidth: 1, spanGaps: true },
       { label: "HRV 7 дн.", data: hv.map(r => r.hrv7), borderColor: css("--accent-3"), borderWidth: 2.5, pointRadius: 0, tension: .35, spanGaps: true },
       { label: "Пульс спокою", data: hv.map(r => r.rhr), borderColor: css("--bad"), borderWidth: 1.5, pointRadius: hp ? 2 : 0, yAxisID: "r", spanGaps: true, tension: .2 } ] },
-      options: { interaction: { mode: "index", intersect: false }, scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 12 } }, y: { grid, suggestedMin: 30, suggestedMax: 65, title: { display: true, text: "HRV, мс" } }, r: { position: "right", grid: { display: false }, suggestedMin: 36, suggestedMax: 56, title: { display: true, text: "уд/хв" } } } }, plugins: hb ? [bands(() => [["y", hb.balLow, hb.balUp, alpha("--good", 0.12)]])] : [] }; };
+      options: { interaction: { mode: "index", intersect: false }, scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 12 } }, y: { grid, suggestedMin: 30, suggestedMax: 65, title: { display: true, text: "HRV, мс" } }, r: { position: "right", grid: { display: false }, suggestedMin: 36, suggestedMax: 56, title: { display: true, text: "уд/хв" } } } }, plugins: hb ? [bands(() => [["y", hb.balLow, hb.balUp, alpha("--good", 0.12)]])] : [] });
 
-  DEF.cSleep = () => { const grid = gridOf();
     const sr = wr.filter(r => r.sleepSecs && r.date >= sinceOf("cSleep"));
-    return { dates: sr.map(r => r.date), data: { labels: sr.map(r => dShort(r.date)), datasets: [
+    mk("cSleep", { data: { labels: sr.map(r => dShort(r.date)), datasets: [
       { type: "bar", label: "Сон, год", data: sr.map(r => +(r.sleepSecs / 3600).toFixed(2)), backgroundColor: sr.map(r => r.sleepSecs < 6 * 3600 ? css("--warn") : alpha("--z2", 0.75)), yAxisID: "y" },
       { type: "line", label: "Оцінка", data: sr.map(r => r.sleepScore), borderColor: css("--accent-2"), borderWidth: 1.5, pointRadius: 0, tension: .3, yAxisID: "s" } ] },
-      options: { interaction: { mode: "index", intersect: false }, scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 9 } }, y: { grid, min: 4, max: 10.5, title: { display: true, text: "год" } }, s: { position: "right", grid: { display: false }, min: 40, max: 100 } } } }; };
+      options: { interaction: { mode: "index", intersect: false }, scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 9 } }, y: { grid, min: 4, max: 10.5, title: { display: true, text: "год" } }, s: { position: "right", grid: { display: false }, min: 40, max: 100 } } } });
 
-  if (gHas.stages) { const sw = G.sleepWeek;
-    DEF.cStages = () => { const grid = gridOf(); return { dates: sw.map(r => r[0]), type: "bar", data: { labels: sw.map(r => dShort(r[0])), datasets: [
+    if (gHas.stages) { const sw = G.sleepWeek;
+      mk("cStages", { type: "bar", data: { labels: sw.map(r => dShort(r[0])), datasets: [
         { label: "Глибокий", data: sw.map(r => +((r[3] || 0) / 3600).toFixed(2)), backgroundColor: css("--accent-3") },
         { label: "Легкий", data: sw.map(r => +((r[4] || 0) / 3600).toFixed(2)), backgroundColor: alpha("--z2", 0.75) },
         { label: "REM", data: sw.map(r => +((r[5] || 0) / 3600).toFixed(2)), backgroundColor: css("--z3") },
         { label: "Пробудження", data: sw.map(r => +((r[6] || 0) / 3600).toFixed(2)), backgroundColor: css("--bad") } ] },
-        options: { interaction: { mode: "index", intersect: false }, plugins: { tooltip: { callbacks: { label: c => `${c.dataset.label}: ${fmtDur(Math.round(c.raw * 3600))}`, afterBody: it => `Оцінка ${sw[it[0].dataIndex][1]}` } } }, scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, grid, title: { display: true, text: "год" } } } } }; };
-    DEF.cHealth = () => { const grid = gridOf(); return { dates: sw.map(r => r[0]), type: "line", data: { labels: sw.map(r => dShort(r[0])), datasets: [
+        options: { interaction: { mode: "index", intersect: false }, plugins: { tooltip: { callbacks: { label: c => `${c.dataset.label}: ${fmtDur(Math.round(c.raw * 3600))}`, afterBody: it => `Оцінка ${sw[it[0].dataIndex][1]}` } } }, scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, grid, title: { display: true, text: "год" } } } } });
+      const dmap = Object.fromEntries((G.daily || []).map(r => [r[0], r]));
+      mk("cHealth", { type: "line", data: { labels: sw.map(r => dShort(r[0])), datasets: [
         { label: "Дихання", data: sw.map(r => r[7]), borderColor: css("--accent"), pointRadius: 3, borderWidth: 2 },
         { label: "SpO₂ середній − 90", data: sw.map(r => r[8] != null ? +(r[8] - 90).toFixed(1) : null), borderColor: css("--good"), pointRadius: 3, borderWidth: 2 },
         { label: "SpO₂ мінімальний − 90", data: sw.map((r, i) => i === sw.length - 1 && G.sleepNight?.spo2?.[1] ? G.sleepNight.spo2[1] - 90 : null), borderColor: css("--bad"), pointRadius: 4, borderWidth: 0, showLine: false },
         { label: "Стрес уві сні ÷ 2", data: sw.map(r => r[13] != null ? +(r[13] / 2).toFixed(1) : null), borderColor: css("--accent-3"), pointRadius: 3, borderWidth: 1.5, borderDash: [4, 3] } ] },
-        options: { interaction: { mode: "index", intersect: false }, scales: { x: { grid: { display: false } }, y: { grid, min: 0, max: 18 } } } }; };
-  }
+        options: { interaction: { mode: "index", intersect: false }, scales: { x: { grid: { display: false } }, y: { grid, min: 0, max: 18 } } } });
+    }
 
-  if (gHas.hyp) DEF.cHrvNight = () => { const grid = gridOf();
+    if (gHas.hyp) {
       const hn = G.hrvNight; const hb2 = G.hrvBaseline;
-      return { type: "line", data: { labels: hn.map(r => r[0]), datasets: [
+      mk("cHrvNight", { type: "line", data: { labels: hn.map(r => r[0]), datasets: [
         { label: "HRV, мс", data: hn.map(r => r[1]), borderColor: css("--accent"), backgroundColor: alpha("--accent", 0.12), fill: "origin", pointRadius: 0, borderWidth: 2, tension: .35 } ] },
-        options: { scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 8 } }, y: { grid, min: 0 } } }, plugins: hb2 ? [bands(() => [["y", hb2.balLow, hb2.balUp, alpha("--good", 0.14)]])] : [] };
-    };
+        options: { scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 8 } }, y: { grid, min: 0 } } }, plugins: hb2 ? [bands(() => [["y", hb2.balLow, hb2.balUp, alpha("--good", 0.14)]])] : [] });
+    }
 
-  if (gHas.bb) DEF.cBB = () => { const grid = gridOf();
+    if (gHas.bb) {
       const dd = G.daily.slice(-perDays("cBB")).map(r => Object.fromEntries(G.dailyCols.map((c, i) => [c, r[i]])));
-      return { dates: dd.map(x => x.date), data: { labels: dd.map(x => dShort(x.date)), datasets: [
+      mk("cBB", { data: { labels: dd.map(x => dShort(x.date)), datasets: [
         { type: "bar", label: "Body Battery", data: dd.map(x => x.bbLow != null && x.bbHigh != null ? [x.bbLow, x.bbHigh] : null), backgroundColor: alpha("--good", 0.45), borderRadius: 3, yAxisID: "y" },
         { type: "line", label: "Середній стрес", data: dd.map(x => x.stress), borderColor: css("--accent-2"), pointRadius: 2, borderWidth: 2, tension: .3, yAxisID: "y" },
         { type: "line", label: "Пульс спокою", data: dd.map(x => x.rhr), borderColor: css("--bad"), pointRadius: 2, borderWidth: 1.5, tension: .3, yAxisID: "r" } ] },
-        options: { interaction: { mode: "index", intersect: false }, plugins: { tooltip: { callbacks: { label: c => c.dataset.label === "Body Battery" && Array.isArray(c.raw) ? `Body Battery ${c.raw[0]}–${c.raw[1]}` : `${c.dataset.label}: ${c.raw}` } } }, scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 10 } }, y: { grid, min: 0, max: 100 }, r: { position: "right", grid: { display: false }, suggestedMin: 38, suggestedMax: 54, title: { display: true, text: "уд/хв" } } } } };
-    };
+        options: { interaction: { mode: "index", intersect: false }, plugins: { tooltip: { callbacks: { label: c => c.dataset.label === "Body Battery" && Array.isArray(c.raw) ? `Body Battery ${c.raw[0]}–${c.raw[1]}` : `${c.dataset.label}: ${c.raw}` } } }, scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 10 } }, y: { grid, min: 0, max: 100 }, r: { position: "right", grid: { display: false }, suggestedMin: 38, suggestedMax: 54, title: { display: true, text: "уд/хв" } } } } });
+    }
 
-  if (P.curve?.length) DEF.cCurve = () => { const grid = gridOf();
+    if (P.curve?.length) {
       const fmtS = s => s < 60 ? s + " с" : s < 3600 ? (s / 60) + " хв" : (s / 3600) + " год";
-      return { type: "line", data: { datasets: [
+      mk("cCurve", { type: "line", data: { datasets: [
         { label: "Потужність", data: P.curve.map(([s, w]) => ({ x: s, y: w })), borderColor: css("--accent"), backgroundColor: alpha("--accent", 0.12), fill: "origin", pointRadius: 3, borderWidth: 2.5, tension: .25 },
-        ...(ftp ? [{ label: "FTP", data: P.curve.map(([s]) => ({ x: s, y: ftp })), borderColor: css("--accent-2"), borderDash: [6, 4], pointRadius: 0, borderWidth: 1.5 }] : []) ] },
-        options: { plugins: { tooltip: { callbacks: { title: it => fmtS(it[0].raw.x), label: c => `${c.raw.y} Вт${wt ? ` · ${(c.raw.y / wt).toFixed(2)} Вт/кг` : ""}` } } }, scales: { x: { type: "logarithmic", min: 1, max: 5400, grid, ticks: { callback: v => [1, 5, 15, 60, 300, 1200, 3600].includes(v) ? fmtS(v) : "" } }, y: { grid, min: 0, title: { display: true, text: "Вт" } } } } };
-    };
-
-  DEF.cHrz = () => { const grid = gridOf();
+        ...(ftp ? [{ label: "FTP", data: [{ x: 1, y: ftp }, { x: 5400, y: ftp }], borderColor: css("--accent-2"), borderDash: [6, 4], pointRadius: 0, borderWidth: 1.5 }] : []) ] },
+        options: { plugins: { tooltip: { callbacks: { title: it => fmtS(it[0].raw.x), label: c => `${c.raw.y} Вт${wt ? ` · ${(c.raw.y / wt).toFixed(2)} Вт/кг` : ""}` } } }, scales: { x: { type: "logarithmic", min: 1, max: 5400, grid, ticks: { callback: v => [1, 5, 15, 60, 300, 1200, 3600].includes(v) ? fmtS(v) : "" } }, y: { grid, min: 0, title: { display: true, text: "Вт" } } } } });
+    }
 
     // зони пульсу за обраний період (у висновках — завжди 6 тижнів)
     const hzP = {}; acts.filter(a => a.day >= sinceOf("cHrz") && a.hrZones).forEach(a => { hzP[a.sport] ??= [0, 0, 0, 0, 0]; a.hrZones.slice(0, 5).forEach((x, i) => hzP[a.sport][i] += x || 0); });
     const hrz = hzP;
     const hs = Object.keys(hrz); const zc = ["--z1", "--z2", "--z3", "--z4", "--z6"];
     $("lgHrz").innerHTML = zc.map((c, i) => `<span><i style="background:var(${c})"></i>Z${i + 1}</span>`).join("");
-    return { type: "bar", data: { labels: hs.map(s => SPORTS[s][0]), datasets: zc.map((c, i) => ({ label: "Z" + (i + 1), data: hs.map(s => Math.round(hrz[s][i] / 60)), backgroundColor: css(c) })) },
-      options: { indexAxis: "y", interaction: { mode: "index", intersect: false }, plugins: { tooltip: { callbacks: { label: c => `${c.dataset.label}: ${c.raw} хв` } } }, scales: { x: { stacked: true, grid, title: { display: true, text: "хвилини" } }, y: { stacked: true, grid: { display: false } } } } }; };
-
-  const one = id => () => DEF[id] && window.CH?.draw(id, DEF[id], { chips: PER.cfg[id] ? () => perChips(id) : null });
-  const build = () => Object.keys(DEF).forEach(id => one(id)());
+    mk("cHrz", { type: "bar", data: { labels: hs.map(s => SPORTS[s][0]), datasets: zc.map((c, i) => ({ label: "Z" + (i + 1), data: hs.map(s => Math.round(hrz[s][i] / 60)), backgroundColor: css(c) })) },
+      options: { indexAxis: "y", interaction: { mode: "index", intersect: false }, plugins: { tooltip: { callbacks: { label: c => `${c.dataset.label}: ${c.raw} хв` } } }, scales: { x: { stacked: true, grid, title: { display: true, text: "хвилини" } }, y: { stacked: true, grid: { display: false } } } } });
+  }
   build();
-  Object.assign(PER.on, Object.fromEntries(Object.keys(DEF).map(id => [id, one(id)])), { heat: renderHeat, cmp: renderCmp, cost: renderCost });
+  PER.on = { cPmc: build, cWeek: build, cAcute: build, cMono: build, cHrv: build, cSleep: build, cBB: build, cHrz: build, heat: renderHeat, cmp: renderCmp, cost: renderCost };
   perMount();
   matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", build);
   new MutationObserver(build).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });

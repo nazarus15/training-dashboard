@@ -5,11 +5,10 @@
 // там блок зникає зовсім, тут лишається заголовок.
 // Окремий файл: щоб прибрати — видалити його і рядок <script> в index.html.
 window.FOLD = (() => {
-  // у новому дизайні розділи — вкладки: згортаються лише картки, і стан там свій
-  const V2 = window.DESIGN?.design === 2, KEY = V2 ? "td_fold2" : "td_fold";
+  const KEY = "td_fold";
   const get = () => { try { return JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch { return {}; } };
   const put = s => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { } };
-  const mods = () => [...document.querySelectorAll(V2 ? ".card[data-blk]" : "section[data-blk], .card[data-blk]")];
+  const mods = () => [...document.querySelectorAll("section[data-blk], .card[data-blk]")];
   const head = el => el.matches("section") ? el.querySelector(":scope > .sec-head h2") : el.querySelector(":scope > h3");
 
   function apply() {
@@ -30,10 +29,6 @@ window.FOLD = (() => {
     if (!f) requestAnimationFrame(() => dispatchEvent(new Event("resize")));
   }
   function all(f) {
-    if (V2) { // лише картки відкритої вкладки
-      const s = get(); document.querySelectorAll("section[data-blk]:not(.v2off) .card[data-blk]").forEach(c => { if (f) s[c.dataset.blk] = 1; else delete s[c.dataset.blk]; });
-      put(s); apply(); if (!f) requestAnimationFrame(() => dispatchEvent(new Event("resize"))); return;
-    }
     const s = f ? Object.fromEntries(document.querySelectorAll("section[data-blk]").length ? [...document.querySelectorAll("section[data-blk]")].map(el => [el.dataset.blk, 1]) : []) : {};
     put(s); apply(); if (!f) requestAnimationFrame(() => dispatchEvent(new Event("resize")));
   }

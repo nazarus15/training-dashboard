@@ -2,7 +2,7 @@
 // Спільний модуль для всіх сторінок: каталог ефектів, текстовий формат силових тренувань,
 // сховище запланованих тренувань (planned.json у гілці `journal`) і злиття з календарем intervals.icu.
 window.WK = (() => {
-  const REPO = PROF.repo, BRANCH = "journal", FILE = "planned.json";
+  const REPO = "nazarus15/training-dashboard", BRANCH = "journal", FILE = "planned.json";
   const RAW = `https://raw.githubusercontent.com/${REPO}/${BRANCH}/${FILE}`;
   const API = `https://api.github.com/repos/${REPO}/contents/${FILE}`;
   const LS_TOKEN = "td_gh_token", LS_CACHE = "td_planned_cache";
@@ -388,13 +388,10 @@ window.WK = (() => {
     try { s = (await ghGet("settings.json", BRANCH)).data; } catch { }
     // свіжіший локальний кеш (щойно збережене, а raw GitHub ще віддає стару версію) має перевагу
     if (s && !(c?.updatedAt && (!s.updatedAt || c.updatedAt > s.updatedAt))) lsSet("td_settings_cache", s); else s = c || s || {};
-    let priv = {}, privLost = false;
-    try { priv = (s.private && window.AUTH ? await AUTH.decrypt(s.private) : {}) || {}; } catch { privLost = true; }
-    // профіль змінили на іншому пристрої: сторінка вже намальована за старим, тому один раз оновлюємо її
-    if (JSON.stringify(s.profile || null) !== JSON.stringify(c?.profile || null)) try { const k = "forma-prof", v = JSON.stringify(s.profile || null); if (sessionStorage.getItem(k) !== v) { sessionStorage.setItem(k, v); location.reload(); } } catch { }
-    if (priv.body) lsSet("td_profile_body", priv.body);
+    let priv = {};
+    try { priv = (s.private && window.AUTH ? await AUTH.decrypt(s.private) : {}) || {}; } catch { }
     if (priv.gcalUrl && priv.gcalSecret) lsSet("td_gcal", { url: priv.gcalUrl, secret: priv.gcalSecret });
-    return { ...(privLost ? { privLost } : {}), profile: s.profile, imports: s.imports, ftpFloor: s.ftpFloor || 231, overview: s.overview, records: s.records, updatedAt: s.updatedAt, ...priv };
+    return { ftpFloor: s.ftpFloor || 231, overview: s.overview, records: s.records, updatedAt: s.updatedAt, ...priv };
   }
 
 
@@ -410,12 +407,12 @@ window.WK = (() => {
   async function gcalFlush() { const q = lsGet("td_gcal_queue", []); if (q.length) { lsSet("td_gcal_queue", []); await gcalPush(q); } }
   // подія для силового з журналу: старт/фініш, підсумок підходів
   function strengthOverride(s, L) {
-    const hm = iso => new Date(iso).toLocaleTimeString("uk-UA", { hour: "2-digit", minute: "2-digit", timeZone: PROF.tz });
+    const hm = iso => new Date(iso).toLocaleTimeString("uk-UA", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Kyiv" });
     if (!L || L.deleted) return { uid: s.id, deleted: true };
     const base = { uid: s.id, date: s.date, color: "6" };
     const title = `Силове · ${s.title}`;
     const sets = (s.exercises || []).map(ex => { const d = (L.sets?.[ex.key] || []).filter(x => x.done); return d.length ? `• ${ex.name}: ${d.map(x => (x.w && +x.w ? x.w + "кг×" : "") + x.r + (ex.type === "time" ? "с" : "")).join(", ")}` : ""; }).filter(Boolean);
-    const link = `${PROF.site}strength.html?s=${encodeURIComponent(s.id)}`;
+    const link = `https://nazarus15.github.io/training-dashboard/strength.html?s=${encodeURIComponent(s.id)}`;
     if (L.status === "skipped") return { ...base, title: `✕ ${title} (пропущено)`, desc: link };
     const anyDone = Object.values(L.sets || {}).some(a => a.some(x => x.done));
     const age = L.startedAt ? Date.now() - new Date(L.startedAt) : 0;
@@ -470,10 +467,8 @@ window.WK = (() => {
   }
 
   // ---------- календар: план + intervals ----------
-  const SPORT = { bike: ["Вело", "#3c8dd0"], strength: ["Силове", "#e0761b"], bjj: [PROF.ALL.bjj.short, "#7a4cc2"], run: ["Біг", "#2ea36b"], swim: ["Плавання", "#c4372f"], other: ["Інше", "#8a96a3"] };
-  // новий дизайн: ті самі види спорту, кольори з теми (v2.css), щоб на всіх сторінках були однакові
-  if (window.DESIGN?.design === 2) for (const k in SPORT) SPORT[k][1] = `var(--sp-${k})`;
-  const evSport = t => /ride|cycl/i.test(t || "") ? "bike" : /run/i.test(t || "") ? "run" : /swim/i.test(t || "") ? "swim" : "other";
+  const SPORT = { bike: ["Вело", "#3c8dd0"], strength: ["Силове", "#e0761b"], bjj: ["БЖЖ", "#7a4cc2"], run: ["Біг", "#2ea36b"], other: ["Інше", "#8a96a3"] };
+  const evSport = t => /ride|cycl/i.test(t || "") ? "bike" : /run/i.test(t || "") ? "run" : "other";
   // фактично виконане силове: лише відмічені підходи. Невідмічені вправи не зараховуються (ефекти, список вправ, рекорди).
   // null — у журналі ще жодної відмітки, тоді показуємо план.
   function doneSession(s, L) {
