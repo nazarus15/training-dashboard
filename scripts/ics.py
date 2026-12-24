@@ -8,10 +8,12 @@ import json, re, hashlib
 from datetime import datetime, date, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
-
-from siteconf import PROFILE, TZ
+import requests
 
 ROOT = Path(__file__).resolve().parent.parent
+TZ = ZoneInfo("Europe/Kyiv")
+RAW = "https://raw.githubusercontent.com/nazarus15/training-dashboard/journal/planned.json"
+SPORT = {"bike": "Вело", "strength": "Силове", "bjj": "БЖЖ", "run": "Біг", "other": "Тренування"}
 today = datetime.now(TZ).date()
 START, END = today - timedelta(days=30), today + timedelta(days=90)
 
@@ -51,7 +53,7 @@ def main():
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from plan_events import build_events
     out = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Forma Nazara//UK", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
-           f"X-WR-CALNAME:Тренування · {PROFILE.get('short') or 'Форма'} (план)", f"X-WR-TIMEZONE:{TZ.key}", "REFRESH-INTERVAL;VALUE=DURATION:PT6H", "X-PUBLISHED-TTL:PT6H"]
+           "X-WR-CALNAME:Тренування · Форма (план)", "X-WR-TIMEZONE:Europe/Kyiv", "REFRESH-INTERVAL;VALUE=DURATION:PT6H", "X-PUBLISHED-TTL:PT6H"]
     evs = build_events(acts=None, ftp=None)
     for e in evs:
         out += event(e)

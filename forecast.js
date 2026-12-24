@@ -5,8 +5,8 @@
 // Малюється пунктиром на графіку «Фітнес, втома, форма» + висновок під ним. Окремий файл: щоб прибрати — видалити його
 // і рядок <script> в index.html (app.js без нього малює графік як раніше).
 window.FC = (() => {
-  const SPMAP = { bike: "bike", strength: "str", bjj: "bjj", run: PROF.on("run") ? "run" : "other", swim: PROF.on("swim") ? "swim" : "rest", other: "other" };
-  const DEF_MIN = { bike: 60, str: 70, bjj: 90, run: 50, swim: 45, other: 45 };
+  const SPMAP = { bike: "bike", strength: "str", bjj: "bjj", run: "other", other: "other" };
+  const DEF_MIN = { bike: 60, str: 70, bjj: 90, other: 45 };
   let DAYS = [], SUM = null;
   const fx = (v, d = 0) => v == null || isNaN(v) ? "—" : (+v).toFixed(d).replace(".", ",");
   const dS = s => { const [, m, d] = s.split("-"); return `${+d}.${m}`; };
