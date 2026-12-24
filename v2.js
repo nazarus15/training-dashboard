@@ -236,7 +236,7 @@ window.V2 = (() => {
 
   function titles(O) {
     const T = O.today, last = k => [...O.wr].reverse().find(r => r[k] != null)?.[k], m = WK.monday(WK.today()), nb = O.acts.filter(a => a.sport === "bjj" && a.day >= m).length, f = O.P.zones?.ftp, wt = O.P.weight || T.weight, h = O.acts.reduce((s, a) => s + (a.moving || 0), 0) / 3600;
-    const S = { load: T.ctl != null && `фітнес ${fx(T.ctl)}, форма ${sg(T.tsb, 1)}`, rec: [last("hrv") && `HRV ${last("hrv")} мс`, last("sleepSecs") && `сон ${WK.fmtMin(last("sleepSecs") / 60)}`].filter(Boolean).join(", "), bike: f && `FTP ${f} Вт${wt ? `, ${fx(f / wt, 2)} Вт на кілограм` : ""}`, bjj: `${nb} ${nb > 0 && nb < 5 ? "тренування" : "тренувань"} цього тижня`, log: `${O.acts.length} записів, ${fx(h)} год` };
+    const S = { load: T.ctl != null && `фітнес ${fx(T.ctl)}, форма ${sg(T.tsb, 1)}`, rec: [last("hrv") && `HRV ${last("hrv")} мс`, last("sleepSecs") && `сон ${WK.fmtMin(last("sleepSecs") / 60)}`].filter(Boolean).join(", "), bike: f && `FTP ${f} Вт${wt ? `, ${fx(f / wt, 2)} Вт на кілограм` : ""}`, bjj: `${nb} ${nb > 0 && nb < 5 ? "тренування" : "тренувань"} цього тижня`, log: `${O.acts.length} ${(n => n % 10 === 1 && n % 100 !== 11 ? "запис" : n % 10 > 1 && n % 10 < 5 && (n % 100 < 12 || n % 100 > 14) ? "записи" : "записів")(O.acts.length)}, ${fx(h)} год` };
     TABS.forEach(([k, n, s]) => { const q = secOf(s[0])?.querySelector(".sec-head h2"); if (!q || k === "today") return; q.innerHTML = `${n}${S[k] ? ` <em>${S[k]}</em>` : ""}`; });
   }
   async function init() {

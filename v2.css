@@ -268,7 +268,7 @@ html:not([data-design="2"]) header.site .dsw{margin-block:-6px}
 @media (max-width:560px){[data-design="2"] .hw-tbl{font-size:12.5px}[data-design="2"] .hw-tbl :is(th,td){padding-inline:3px;font-size:12.5px}[data-design="2"] .hw-tbl td:last-child{white-space:nowrap}}
 [data-design="2"] .hw-banner a{color:inherit;font-weight:600}
 [data-design="2"] [data-blk="c:готовність-сьогодні"]{order:-1}
-@media (max-width:640px){[data-design="2"] .card .kv{grid-template-columns:minmax(0,1fr) auto;gap:0}[data-design="2"] .card .kv :is(dt,dd){margin:0;padding:7px 0;border-bottom:1px solid var(--line)}[data-design="2"] .card .kv :is(dt,dd):nth-last-child(-n+2){border-bottom:0}[data-design="2"] .card .kv dt{font-size:13px}[data-design="2"] .card .kv dd{text-align:right;font-size:13.5px;padding-left:12px}}
+@media (max-width:640px){[data-design="2"] .card .kv{grid-template-columns:minmax(38%,1fr) minmax(0,auto);gap:0}[data-design="2"] .card .kv :is(dt,dd){margin:0;padding:7px 0;border-bottom:1px solid var(--line)}[data-design="2"] .card .kv :is(dt,dd):nth-last-child(-n+2){border-bottom:0}[data-design="2"] .card .kv dt{font-size:13px}[data-design="2"] .card .kv dd{text-align:right;font-size:13.5px;padding-left:12px}}
 
 /* нові показники: повзунок, числа в ряд */
 .mx-sl{display:flex;align-items:center;gap:14px;font-size:13.5px;color:var(--muted)}
@@ -424,3 +424,7 @@ button.g:focus-visible{outline-color:var(--accent-3);outline-offset:3px}
 .g .seg button{min-height:34px}
 @media (max-width:640px){[data-design="2"] .mbar{display:flex;flex-wrap:wrap;gap:10px} [data-design="2"] .mbar h2{flex:1 1 auto;order:0} [data-design="2"] .mbar .btn{order:1} [data-design="2"] .mbar>:not(h2):not(.btn){order:2}}
 [data-design="2"] header.top:has(+#v2tabs)>div:first-child{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+[data-design="2"]:not([data-theme="dark"]) .v2tabs button:not([aria-selected="true"]){color:#54505f}
+
+@media (max-width:640px){[data-design="2"] #costKv{grid-template-columns:minmax(0,1fr)!important} [data-design="2"] #costKv dt{border:0!important;padding-bottom:0!important} [data-design="2"] #costKv dd{text-align:left!important;padding:2px 0 8px!important}}
+[data-design="2"] .filters button{border-radius:99px;padding-left:16px;padding-right:16px}
