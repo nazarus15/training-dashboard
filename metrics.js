@@ -5,6 +5,9 @@
 //  • mxYear  — рік тренувань по днях і серія тижнів;
 //  • mxCv    — стабільність HRV (коефіцієнт варіації за 7 ночей);
 //  • mxInf   — як змінюється твоя HRV після різних днів і різного сну;
+//  • mxRec   — за скільки ночей HRV повертається після найважчих днів;
+//  • mxHold  — скільки часу можна тримати задану потужність (модель критичної потужності);
+//  • mxMat   — години на килимі, темп і наступна кругла позначка;
 //  • mxTop   — яку частку рекордної потужності показано за останні 42 дні.
 // Функції в MX.calc — чисті, без DOM: їх можна перевірити окремо.
 window.MX = (() => {
@@ -50,6 +53,25 @@ window.MX = (() => {
       let w = monday(today), n = 0; if ((c[w] || 0) < min) w = add(w, -7);
       while ((c[w] || 0) >= min) { n++; w = add(w, -7); } return n;
     },
+    // відхилення HRV у 1-й, 2-й і 3-й ранок після днів із найбільшим навантаженням (верхні 20% днів із тренуваннями)
+    recovery(wr, load, share = .2) {
+      const at = Object.fromEntries(wr.map((r, i) => [r.date, i])), L = wr.map(r => load[r.date] || 0).filter(Boolean).sort((a, b) => b - a); if (L.length < 20) return null;
+      const cut = L[Math.floor(L.length * share)], out = [[], [], []];
+      wr.forEach(r => { if ((load[r.date] || 0) < cut) return; for (let n = 1; n <= 3; n++) { const i = at[add(r.date, n)], h = i != null && wr[i].hrv; if (!h) continue; const b = wr.slice(Math.max(0, i - 30), i).map(x => x.hrv).filter(Boolean); if (b.length >= 14) out[n - 1].push((h / mean(b) - 1) * 100); } });
+      return { cut, days: out.map(v => ({ n: v.length, d: mean(v), se: v.length > 1 ? sd(v) / Math.sqrt(v.length) : null })) };
+    },
+    // час до відмови, с: W′ / (P − CP); нижче CP модель часу не дає
+    hold(p, cp, w) { return p > cp ? w / (p - cp) : null; },
+    // модель кривої → медіани CP і W′ (без моделей, де W′ не вказано)
+    cp(models) { const m = (models || []).filter(x => x[1] && x[2]); return m.length ? { cp: med(m.map(x => x[1])), w: med(m.map(x => x[2])) } : null; },
+    // години з накопиченням по тижнях, темп за 12 тижнів і дата наступної позначки
+    mat(acts, monday, today, step = 100) {
+      const A = acts.filter(a => a.sport === "bjj" && a.moving).sort((a, b) => a.day < b.day ? -1 : 1); if (!A.length) return null;
+      const pts = []; let s = 0; const by = {}; A.forEach(a => { const w = monday(a.day); by[w] = (by[w] || 0) + a.moving / 3600; });
+      for (let w = monday(A[0].day); w <= today; w = add(w, 7)) { s += by[w] || 0; pts.push([w, s]); }
+      const from = add(today, -83), pace = A.filter(a => a.day >= from).reduce((x, a) => x + a.moving / 3600, 0) / 12, next = (Math.floor(s / step) + 1) * step;
+      return { n: A.length, from: A[0].day, total: s, pts, pace, next, date: pace > .25 ? add(today, Math.ceil((next - s) / pace * 7)) : null };
+    },
     top(curve, all) { const m = Object.fromEntries((curve || []).map(c => [c[0], c[1]])); return (all || []).filter(a => a[1] && m[a[0]]).map(a => ({ s: a[0], now: m[a[0]], best: a[1], p: Math.min(100, m[a[0]] / a[1] * 100) })); },
   };
   if (window.DESIGN?.design !== 2) return { calc };
@@ -57,7 +79,7 @@ window.MX = (() => {
   const $ = id => document.getElementById(id), { fx, sg, SC, NAME } = window.V2;
   const MON = ["січ", "лют", "бер", "кві", "тра", "чер", "лип", "сер", "вер", "жов", "лис", "гру"], MONG = ["січня", "лютого", "березня", "квітня", "травня", "червня", "липня", "серпня", "вересня", "жовтня", "листопада", "грудня"];
   // ширина картки: графіки малюються в реальних пікселях, щоб підписи були однакові на телефоні й комп'ютері
-  const wid = id => { const w = $(id)?.clientWidth; return w > 120 ? w : Math.min(innerWidth - 72, 560); };
+  const wid = id => { const w = $(id)?.clientWidth; return w > 120 ? w : Math.max(260, Math.min(innerWidth - 72, 560)); };
   const dG = d => `${+d.slice(8)} ${MONG[+d.slice(5, 7) - 1]}`, dS = d => `${+d.slice(8)}.${d.slice(5, 7)}`;
   const pl = (n, a, b, c) => n % 10 === 1 && n % 100 !== 11 ? a : n % 10 >= 2 && n % 10 <= 4 && !(n % 100 >= 11 && n % 100 <= 14) ? b : c;
   const put = (id, h) => { const e = $(id); if (e) e.innerHTML = h; };
@@ -127,6 +149,37 @@ window.MX = (() => {
     put("mxTop", `<p class="mx-big">Найближче до рекорду — <b>${L(hi.s)}</b> (${fx(hi.p)}%), найдалі — <b>${L(lo.s)}</b> (${fx(lo.p)}%).</p><div class="mx-rows">${r.map(x => `<span>${L(x.s)}</span><div class="mx-bar"><i style="width:${x.p}%;--c:${x.p >= 97 ? "var(--good)" : "var(--z2)"}"></i></div><span class="n"><b>${x.now}</b> <small>із ${x.best} Вт${wt ? ` · ${fx(x.now / wt, 1)} Вт/кг` : ""}</small></span>`).join("")}</div><p class="note">Найкраща потужність за 42 дні проти рекорду за весь час. Низький відсоток може означати не втрату форми, а те, що такої тривалості давно не було на максимум.</p>`);
   }
 
+  function rec(O) {
+    const r = calc.recovery(O.wr, O.loadByDay); if (!r || r.days.some(x => x.n < 5)) return put("mxRec", none("Замало важких днів із виміряною HRV після них."));
+    const D = r.days, mx = Math.max(6, ...D.map(x => Math.abs(x.d))), low = x => x.d < 0 && x.se != null && -x.d > 2 * x.se, k = D.findIndex(x => !low(x));
+    const say = k === 0 ? "Після найважчих днів твоя HRV <b>помітно не падає</b>." : k < 0 ? "Після найважчих днів HRV нижча <b>щонайменше три ночі</b>." : `Після важкого дня HRV повертається до звичної на <b>${k + 1}-у ніч</b>.`;
+    put("mxRec", `<p class="mx-big">${say}</p><div class="mx-rows">${D.map((x, i) => `<span>${i + 1}-а ніч<br><small>${x.n} ${pl(x.n, "ніч", "ночі", "ночей")}</small></span><div class="mx-div"><i style="left:${x.d < 0 ? 50 + x.d / mx * 48 : 50}%;width:${Math.abs(x.d) / mx * 48}%;--c:${x.d < 0 ? "var(--bad)" : "var(--good)"};opacity:${x.se != null && Math.abs(x.d) > 2 * x.se ? 1 : .45}"></i></div><span class="n">${sg(x.d, 1)}%</span>`).join("")}</div><p class="note">Важкий день тут — навантаження від ${fx(r.cut)}, це верхні 20% твоїх днів із тренуваннями. Бліді смужки — різниця може бути випадковою. Наступні дні теж бувають із тренуваннями, тож це картина твого звичного графіка.</p>`);
+  }
+
+  const dur = s => s < 60 ? `${Math.round(s)} с` : s < 3600 ? `${Math.floor(s / 60)}:${String(Math.round(s % 60) % 60).padStart(2, "0")} хв` : `${fx(s / 3600, 1)} год`;
+  let holdP = null;
+  function hold(O) {
+    const m = calc.cp(O.P.models); if (!m) return put("mxHold", none("Немає моделей критичної потужності."));
+    const W = wid("mxHold"), H = 130, X = s => 30 + Math.log(s / 90) / Math.log(1800 / 90) * (W - 34), pw = s => m.cp + m.w / s, y0 = m.cp * .95, y1 = pw(90) * 1.02, Y = p => H - (p - y0) / (y1 - y0) * (H - 8);
+    const lo = Math.ceil(m.cp / 5) * 5 + 5, hi = Math.floor((m.cp + m.w / 90) / 5) * 5; holdP ??= Math.round(m.cp * 1.15 / 5) * 5; holdP = Math.min(hi, Math.max(lo, holdP));
+    put("mxHold", `<p class="mx-big" id="mxHoldT" aria-live="polite"></p><label class="mx-sl"><span>Потужність</span><input type="range" id="mxHoldP" min="${lo}" max="${hi}" step="5" value="${holdP}"></label>
+      <svg viewBox="0 0 ${W} ${H + 18}" aria-hidden="true"><path d="M30 ${Y(m.cp)}H${W - 4}" stroke="var(--grey)" stroke-dasharray="4 5"/><text x="0" y="${Y(m.cp) + 4}">${fx(m.cp)}</text><path d="${[...Array(41)].map((_, i) => 90 * (1800 / 90) ** (i / 40)).map((s, i) => (i ? "L" : "M") + X(s).toFixed(1) + " " + Y(pw(s)).toFixed(1)).join("")}" fill="none" stroke="var(--z2)" stroke-width="2.5"/>${[2, 5, 10, 30].map(x => `<text x="${X(x * 60)}" y="${H + 15}" text-anchor="${x === 30 ? "end" : "middle"}">${x} хв</text>`).join("")}<g id="mxHoldG"><path d="M0 0V${H}" stroke="var(--ink)" opacity=".35"/><circle r="6" fill="var(--ink)"/></g></svg>
+      <div class="mx-chips">${[3, 5, 8, 12, 20].map(x => [x, m.cp + m.w / (x * 60)]).map(([x, w]) => `<span><b>${fx(w)}</b> Вт<small>${x} хв</small></span>`).join("")}</div>
+      <p class="note">Модель критичної потужності: ${fx(m.cp)} Вт можна тримати довго, а запас понад неї — ${fx(m.w / 1000, 1)} кДж. Це медіана моделей intervals.icu за 42 дні. Найточніше між 3 і 20 хвилинами; втома й спека час скорочують.</p>`);
+    const say = () => { const e = $("mxHoldT"); if (e) e.innerHTML = `<b>${holdP} Вт</b> втримаєш приблизно <b>${dur(calc.hold(holdP, m.cp, m.w))}</b>.`; const s = Math.min(1800, calc.hold(holdP, m.cp, m.w)), g = $("mxHoldG"); g.children[0].setAttribute("d", `M${X(s)} ${Y(holdP)}V${H}`); g.children[1].setAttribute("cx", X(s)); g.children[1].setAttribute("cy", Y(holdP)); $("mxHoldP").setAttribute("aria-valuetext", `${holdP} Вт`); };
+    $("mxHoldP").oninput = e => { holdP = +e.target.value; say(); }; say();
+  }
+
+  function mat(O) {
+    const t = O.today.date, r = calc.mat(O.acts, WK.monday, t); if (!r) return put("mxMat", none("Тренувань БЖЖ у записах ще немає."));
+    const W = wid("mxMat"), H = 150, n = Math.max(1, r.pts.length - 1), top = r.next * 1.04, X = i => i / n * (W - 40), Y = v => H - v / top * (H - 14), line = r.pts.map((p, i) => (i ? "L" : "M") + X(i).toFixed(1) + " " + Y(p[1]).toFixed(1)).join("");
+    let g = ""; const st = r.next > 400 ? 200 : 100; for (let v = st; v < r.next; v += st) g += `<path d="M0 ${Y(v)}H${W - 34}" stroke="var(--line)"/><text x="${W}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`;
+    put("mxMat", `<p class="mx-big"><b>${fx(r.total)} ${pl(Math.round(r.total), "година", "години", "годин")}</b> на килимі.${r.date ? ` За теперішнього темпу ${r.next} буде <b>${dG(r.date)}${r.date.slice(0, 4) !== t.slice(0, 4) ? ` ${r.date.slice(0, 4)}` : ""}</b>.` : ""}</p>
+      <svg viewBox="0 0 ${W} ${H + 20}" role="img" aria-label="Накопичені години БЖЖ: ${fx(r.total)}">${g}<path d="M0 ${Y(r.next)}H${W - 34}" stroke="var(--accent-3)" stroke-dasharray="4 5"/><text x="${W}" y="${Y(r.next) + 4}" text-anchor="end">${r.next}</text><path d="${line}L${X(n)} ${H}L0 ${H}Z" fill="var(--accent-3)" opacity=".14"/><path d="${line}" fill="none" stroke="var(--accent-3)" stroke-width="2.5" stroke-linejoin="round"/><circle cx="${X(n)}" cy="${Y(r.total)}" r="4.5" fill="var(--accent-3)"/><text x="0" y="${H + 16}">${dS(r.from)}.${r.from.slice(0, 4)}</text><text x="${X(n)}" y="${H + 16}" text-anchor="end">сьогодні</text></svg>
+      <div class="mx-chips"><span><b>${r.n}</b><small>${pl(r.n, "тренування", "тренування", "тренувань")}</small></span><span><b>${fx(r.pace, 1)}</b> год<small>на тиждень, 12 тижнів</small></span><span><b>${fx(r.total / r.n * 60)}</b> хв<small>середнє тренування</small></span></div>
+      <p class="note">Рахуються лише записані тренування, з ${dG(r.from)} ${r.from.slice(0, 4)}. Усе, що було до того, сюди не входить.</p>`);
+  }
+
   // «Що видно з даних»: спершу те, що потребує уваги; решта — за кнопкою
   function insights() {
     const box = $("insights"); if (!box) return; const rank = s => /--bad/.test(s) ? 0 : /--warn/.test(s) ? 1 : /--accent/.test(s) ? 2 : /--good/.test(s) ? 3 : 4;
@@ -139,12 +192,12 @@ window.MX = (() => {
   AUTH.ready.then(() => { const f = () => {
     if (!window.OV?.ready || !$("insights").children.length) return setTimeout(f, 80);
     // помилка в одній картці не зупиняє інші
-    for (const g of [insights, peak, cmp, year, cv, inf, top]) try { g(OV); } catch (e) { console.warn("metrics", g.name, e); }
+    for (const g of [insights, peak, cmp, year, cv, inf, rec, top, hold, mat]) try { g(OV); } catch (e) { console.warn("metrics", g.name, e); }
   }; f(); });
   document.addEventListener("click", e => { const b = e.target.closest?.("[data-cut]"); if (b) { cut = +b.dataset.cut; peak(OV); document.querySelector(`[data-cut="${cut}"]`)?.focus(); } });
   document.addEventListener("change", e => { if (e.target.id !== "mxRace") return; race = e.target.value || null; try { race ? localStorage.setItem("td_race", race) : localStorage.removeItem("td_race"); } catch { } peak(OV); });
   let lw = 0;
-  addEventListener("resize", () => { if (!window.OV?.ready || innerWidth === lw) return; lw = innerWidth; peak(OV); cv(OV); });
-  addEventListener("v2:tab", () => { if (!window.OV?.ready) return; peak(OV); cv(OV); const e = $("mxYear")?.querySelector(".mx-year"); if (e) e.scrollLeft = e.scrollWidth; });
+  addEventListener("resize", () => { if (!window.OV?.ready || innerWidth === lw) return; lw = innerWidth; peak(OV); cv(OV); mat(OV); hold(OV); });
+  addEventListener("v2:tab", () => { if (!window.OV?.ready) return; peak(OV); cv(OV); mat(OV); hold(OV); const e = $("mxYear")?.querySelector(".mx-year"); if (e) e.scrollLeft = e.scrollWidth; });
   return { calc };
 })();

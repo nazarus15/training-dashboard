@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#eef1f4">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<script src="design.js?v=1798148047"></script>
+<script src="design.js?v=1798148233"></script>
 <title>Форма Назара</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -269,9 +269,9 @@ footer{font-size:12px;color:var(--muted);border-top:1px solid var(--line);paddin
 footer p{margin:0;max-width:90ch}
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
 </style>
-<link rel="stylesheet" href="workout.css?v=1798148047">
-<link rel="stylesheet" href="v2.css?v=1798148047">
-<script src="auth.js?v=1798148047"></script>
+<link rel="stylesheet" href="workout.css?v=1798148233">
+<link rel="stylesheet" href="v2.css?v=1798148233">
+<script src="auth.js?v=1798148233"></script>
 </head>
 <body>
 
@@ -377,6 +377,10 @@ footer p{margin:0;max-width:90ch}
         <h3>Стабільність HRV</h3>
         <div class="mx-b" id="mxCv"><p class="note">Рахую…</p></div>
       </div>
+      <div data-blk="c:hrv-після-важкого-дня" data-name="HRV після важкого дня (новий вигляд)" class="card mx v2only full">
+        <h3>HRV після важкого дня</h3>
+        <div class="mx-b" id="mxRec"><p class="note">Рахую…</p></div>
+      </div>
       <div data-blk="c:готовність-сьогодні" data-name="Готовність сьогодні" class="card full">
         <h3>Готовність сьогодні</h3>
         <p class="note">Власний розрахунок замість Training Readiness Garmin, якого немає в Personal API: HRV, пульс спокою, сон за ніч і за 3 ночі, гостре навантаження і форма з intervals.icu.</p>
@@ -426,9 +430,13 @@ footer p{margin:0;max-width:90ch}
   <section data-blk="s:велосипед-потужність-і-пульс" data-name="Велосипед: потужність і пульс">
     <div class="sec-head"><h2>Велосипед: потужність і пульс</h2><p id="powerIntro">Потужність є лише в заїздах на станку. Решта заїздів записані з пульсом, без потужності.</p></div>
     <div class="grid">
-      <div data-blk="c:близькість-до-рекордів" data-name="Наскільки близько до рекордів (новий вигляд)" class="card mx v2only full">
+      <div data-blk="c:близькість-до-рекордів" data-name="Наскільки близько до рекордів (новий вигляд)" class="card mx v2only">
         <h3>Наскільки близько до рекордів</h3>
         <div class="mx-b" id="mxTop"><p class="note">Рахую…</p></div>
+      </div>
+      <div data-blk="c:скільки-втримаєш" data-name="Скільки втримаєш (новий вигляд)" class="card mx v2only">
+        <h3>Скільки втримаєш</h3>
+        <div class="mx-b" id="mxHold"><p class="note">Рахую…</p></div>
       </div>
       <div data-blk="c:крива-потужності-за-42-дні" data-name="Крива потужності за 42 дні" class="card full">
         <h3>Крива потужності за 42 дні</h3>
@@ -473,6 +481,10 @@ footer p{margin:0;max-width:90ch}
   <section data-blk="s:журнал-бжж" data-name="Журнал БЖЖ">
     <div class="sec-head"><h2>Журнал БЖЖ</h2><p>Після тренування оціни важкість 1–10: навантаження = важкість × хвилини (пульс на килимі зусилля не показує). Сьогоднішнє можна записати ще до синхронізації Garmin.</p></div>
     <div class="card full" id="bjjBody"><p class="note">Завантажую…</p></div>
+    <div data-blk="c:шлях-на-килимі" data-name="Шлях на килимі (новий вигляд)" class="card mx v2only full">
+      <h3>Шлях на килимі</h3>
+      <div class="mx-b" id="mxMat"><p class="note">Рахую…</p></div>
+    </div>
   </section>
 
   <section data-blk="s:журнал-активностей" data-name="Журнал активностей">
@@ -491,18 +503,18 @@ footer p{margin:0;max-width:90ch}
   </footer>
 </div>
 
-<script src="exercises.js?v=1798148047"></script>
-<script src="workout.js?v=1798148047"></script>
-<script src="weeks.js?v=1798148047"></script>
-<script src="app.js?v=1798148047"></script>
-<script src="v2.js?v=1798148047"></script>
-<script src="metrics.js?v=1798148047"></script>
-<script src="forecast.js?v=1798148047"></script>
-<script src="health-watch.js?v=1798148047"></script>
-<script src="ftp-check.js?v=1798148047"></script>
-<script src="bjj.js?v=1798148047"></script>
-<script src="weight.js?v=1798148047"></script>
-<script src="collapse.js?v=1798148047"></script>
-<script src="datax.js?v=1798148047"></script>
+<script src="exercises.js?v=1798148233"></script>
+<script src="workout.js?v=1798148233"></script>
+<script src="weeks.js?v=1798148233"></script>
+<script src="app.js?v=1798148233"></script>
+<script src="v2.js?v=1798148233"></script>
+<script src="metrics.js?v=1798148233"></script>
+<script src="forecast.js?v=1798148233"></script>
+<script src="health-watch.js?v=1798148233"></script>
+<script src="ftp-check.js?v=1798148233"></script>
+<script src="bjj.js?v=1798148233"></script>
+<script src="weight.js?v=1798148233"></script>
+<script src="collapse.js?v=1798148233"></script>
+<script src="datax.js?v=1798148233"></script>
 </body>
 </html>
