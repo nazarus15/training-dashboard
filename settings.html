@@ -11,16 +11,13 @@
 <meta name="apple-mobile-web-app-title" content="Форма">
 <meta name="theme-color" content="#eef1f4">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<script src="site.config.js?v=1798153405"></script>
-<script src="mode.js?v=1798153405"></script>
-<script src="profile.js?v=1798153405"></script>
-<script src="design.js?v=1798153405"></script>
+<script src="design.js?v=1798149231"></script>
 <title>Налаштування · Форма Назара</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
-<link rel="stylesheet" href="ui.css?v=1798153405">
-<link rel="stylesheet" href="workout.css?v=1798153405">
+<link rel="stylesheet" href="ui.css?v=1798149231">
+<link rel="stylesheet" href="workout.css?v=1798149231">
 <style>
 :root{--page-w:780px}
 .card{display:flex;flex-direction:column;gap:12px}
@@ -75,9 +72,8 @@ h3.sub{font-size:17px;margin:4px 0 0}
 .ovg label{display:flex;gap:8px;align-items:center;font-size:14px;cursor:pointer}
 .ovg input{width:18px;height:18px;flex:none}
 </style>
-<link rel="stylesheet" href="v2.css?v=1798153405">
-<script src="layer.js?v=1798153405"></script>
-<script src="auth.js?v=1798153405"></script>
+<link rel="stylesheet" href="v2.css?v=1798149231">
+<script src="auth.js?v=1798149231"></script>
 </head>
 <body>
 <script>
@@ -114,50 +110,13 @@ h3.sub{font-size:17px;margin:4px 0 0}
     <div class="dz-g" role="group" aria-label="Тема"><button type="button" data-theme-set="auto">Тема як у системі</button><button type="button" data-theme-set="light">Світла</button><button type="button" data-theme-set="dark">Темна</button></div>
   </section>
 
-  <section class="card" id="cnCard">
-    <h2>Підключення даних</h2>
-    <p>intervals.icu, Garmin, Strava, Oura, WHOOP, Polar, Withings, Hevy або файли з годинника й Apple Health.</p>
-    <div class="acts"><a class="btn" href="connect.html" style="text-decoration:none">Відкрити «Підключення»</a></div>
-  </section>
-
-  <form class="card" id="profForm">
-    <h2>Профіль</h2>
-    <p>Назва сайту, види спорту й розклад. Вимкнений вид зникає з графіків, рекордів і Планера; його дані лишаються.</p>
-    <div class="grid2">
-      <label class="f">Назва сайту<input id="pfName" maxlength="40" autocomplete="off"></label>
-      <label class="f">Часовий пояс<input id="pfTz" list="tzList" autocomplete="off" spellcheck="false"><datalist id="tzList"></datalist></label>
-    </div>
-    <div><div class="eyebrow" style="margin-bottom:6px">Види спорту</div><div class="days" id="pfSports"></div></div>
-    <div class="grid2" id="pfMat">
-      <label class="f">Назва групових занять<input id="pfMatName" maxlength="20" autocomplete="off" placeholder="БЖЖ, бокс, йога, теніс"></label>
-      <label class="f">Слова в назві тренування<input id="pfMatRx" maxlength="120" autocomplete="off" placeholder="бокс, boxing"></label>
-    </div>
-    <div class="grid2">
-      <label class="f">Вечірнє оновлення, год<input type="number" id="pfEv" min="18" max="23" inputmode="numeric"></label>
-      <label class="f">Ранкове, год<input type="number" id="pfMo" min="4" max="12" inputmode="numeric"></label>
-      <label class="f">Повтор, год<input type="number" id="pfRe" min="5" max="17" inputmode="numeric"></label>
-    </div>
-    <div class="days"><label><input type="checkbox" id="pfAlt">Два типи тижнів по черзі</label></div>
-    <details class="howto" id="pfBody"><summary>Дані для розрахунків: вік, пульс, FTP (зашифровано)</summary>
-      <p style="margin:8px 0">Потрібні, коли джерело не дає навантаження й зон само. Порожнє поле означає «взяти з джерела».</p>
-      <div class="grid2">
-        <label class="f">Рік народження<input type="number" data-b="birth" min="1920" max="2020" inputmode="numeric"></label>
-        <label class="f">Стать для норм<select data-b="sex"><option value="">Не вказано</option><option value="M">Чоловіча</option><option value="F">Жіноча</option></select></label>
-        <label class="f">Максимальний пульс<input type="number" data-b="maxHr" min="120" max="230" inputmode="numeric"></label>
-        <label class="f">Пульс на порозі<input type="number" data-b="lthr" min="90" max="215" inputmode="numeric"></label>
-        <label class="f">FTP, Вт<input type="number" data-b="ftp" min="50" max="600" inputmode="numeric"></label>
-        <label class="f">Вага, кг<input type="number" data-b="weight" min="30" max="250" step="0.1" inputmode="decimal"></label>
-      </div></details>
-    <div class="acts"><button class="btn" type="submit" id="pfBtn">Зберегти профіль</button><span class="msg" id="pfMsg" role="status"></span></div>
-  </form>
-
   <section class="card" id="ghCard">
     <h2>Збереження на GitHub</h2>
     <p id="ghState"></p>
     <form id="ghForm" class="acts" hidden><input id="ghTok" type="password" autocomplete="off" placeholder="github_pat_…" aria-label="Токен GitHub" style="flex:1;min-width:220px"><button class="btn" type="submit">Підключити</button></form>
     <details class="howto" id="ghHow"><summary>Як отримати токен (2 хв)</summary><ol>
       <li>Відкрий <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com → Fine-grained token</a>.</li>
-      <li>Назва «Форма», термін — 1 рік. Repository access → Only select repositories → <b data-repo>training-dashboard</b>.</li>
+      <li>Назва «Форма», термін — 1 рік. Repository access → Only select repositories → <b>training-dashboard</b>.</li>
       <li>Permissions → Repository permissions → <b>Contents: Read and write</b>. Generate token, скопіюй і встав сюди.</li>
       <li>Токен зберігається лише в цьому браузері. Потрібен для журналу, Планера і цих налаштувань.</li></ol><p style="margin-top:8px">Вже є токен, але лише на читання? Не створюй новий: github.com → Settings → Developer settings → Personal access tokens → Fine-grained tokens → твій токен → <b>Edit</b> → Repository permissions → <b>Contents: Read and write</b> → Update. Потім встав той самий токен сюди ще раз.</p></details>
     <label class="f" id="expWrap" style="max-width:260px">Токен діє до (необов'язково)<input type="date" id="tokExp"></label>
@@ -192,7 +151,7 @@ h3.sub{font-size:17px;margin:4px 0 0}
       <div class="acts"><button class="btn" type="button" id="ghrunBtn">Підключити</button><span class="msg" id="ghrunMsg" role="status"></span></div>
     </div>
     <details class="howto"><summary>Публічний календар-підписка (лише план)</summary>
-      <p style="margin-top:8px">Старий варіант без виконаних тренувань: <span class="num" data-ics>https://nazarus15.github.io/training-dashboard/data/calendar.ics</span>. Якщо підключив приватний календар — цю підписку в Google Calendar краще видалити, щоб події не дублювались.</p></details>
+      <p style="margin-top:8px">Старий варіант без виконаних тренувань: <span class="num">https://nazarus15.github.io/training-dashboard/data/calendar.ics</span>. Якщо підключив приватний календар — цю підписку в Google Calendar краще видалити, щоб події не дублювались.</p></details>
   </section>
 
   <section class="card" id="expCard">
@@ -255,7 +214,7 @@ h3.sub{font-size:17px;margin:4px 0 0}
       <label class="f">Нижня межа FTP для перцентиля, Вт<input type="number" id="ftpFloor" min="100" max="500" step="1" inputmode="numeric"></label>
     </div>
     <p>Якщо eFTP з intervals.icu нижчий, перцентиль у віковій групі рахується від цього значення. Застосується при наступному оновленні даних (23:00 або 10:00).</p>
-    <div data-sport="bjj">
+    <div>
       <div class="eyebrow" style="margin-bottom:6px">БЖЖ — регулярні тренування</div>
       <div class="days" id="bjjDays"></div>
       <div class="grid2" style="margin-top:10px">
@@ -268,11 +227,11 @@ h3.sub{font-size:17px;margin:4px 0 0}
     <div class="acts"><button class="btn" type="submit" id="metBtn">Зберегти</button><span class="msg" id="metMsg" role="status"></span></div>
   </form>
 </div>
-<script src="exercises.js?v=1798153405"></script>
-<script src="workout.js?v=1798153405"></script>
-<script src="weeks.js?v=1798153405"></script>
-<script src="datax.js?v=1798153405"></script>
-<script src="export.js?v=1798153405"></script>
+<script src="exercises.js?v=1798149231"></script>
+<script src="workout.js?v=1798149231"></script>
+<script src="weeks.js?v=1798149231"></script>
+<script src="datax.js?v=1798149231"></script>
+<script src="export.js?v=1798149231"></script>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
@@ -291,7 +250,7 @@ function renderGh() {
   $("ghState").innerHTML = on ? `<span class="pill done">Підключено</span> Журнал, Планер і налаштування зберігаються в репозиторії.` : `<span class="pill today">Не підключено</span> Без токена можна лише переглядати.`;
   $("ghForm").hidden = on; $("ghHow").hidden = on; $("ghOff").hidden = !on;
 }
-const CW = { invalid: "Токен невірний або протермінований.", noaccess: "Токен не бачить репозиторію сайту: у Repository access обери цей репозиторій.", readonly: "Токен лише читає. Відредагуй його на GitHub: Contents → Read and write (див. нижче).", offline: "Немає зв'язку з GitHub." };
+const CW = { invalid: "Токен невірний або протермінований.", noaccess: "Токен не бачить training-dashboard: у Repository access обери цей репозиторій.", readonly: "Токен лише читає. Відредагуй його на GitHub: Contents → Read and write (див. нижче).", offline: "Немає зв'язку з GitHub." };
 $("ghForm").onsubmit = async e => {
   e.preventDefault(); const v = $("ghTok").value.trim(); if (!v) return;
   msg("ghMsg", "Перевіряю право запису…");
@@ -335,29 +294,28 @@ $("recCopy").onclick = async () => { try { await navigator.clipboard.writeText($
 const PART = { athlete: "профіль", wellness: "wellness", activities: "активності", power: "потужність", events: "календар", hrv: "HRV за тиждень", hrvNight: "HRV за ніч", sleep: "сон", sleepWeek: "сон за тиждень", daily: "денні підсумки", fitnessAge: "фітнес-вік" };
 async function renderHealth(fresh) {
   const h = await AUTH.health({ fresh }); AUTH.markNav(h.issues);
-  $("health").innerHTML = h.issues.length ? `<ul class="hl">${h.issues.map(i => `<li style="--c:var(--${i.lvl === "bad" ? "bad" : "warn"})"><b>${WK.esc(i.area)}</b><span>${WK.esc(i.text)}</span></li>`).join("")}</ul>` : `<p><span class="pill done">Усе працює</span></p>`;
+  $("health").innerHTML = h.issues.length ? `<ul class="hl">${h.issues.map(i => `<li style="--c:var(--${i.lvl === "bad" ? "bad" : "warn"})"><b>${i.area}</b><span>${WK.esc(i.text)}</span></li>`).join("")}</ul>` : `<p><span class="pill done">Усе працює</span></p>`;
   const S = h.status; if (!S) return;
   const parts = p => Object.entries(p || {}).map(([k, v]) => `${PART[k] || k}: ${WK.esc(v)}`).join("<br>");
   const SLOT = { evening: "вечір", morning: "ранок", retry: "повтор", manual: "вручну" };
   const dt = s => new Date(s).toLocaleString("uk-UA", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
   const okb = (v, txt) => v === undefined ? `<span class="muted">—</span>` : `<span class="st ${v ? "ok" : "bad"}">${v ? "✓" : "✕"}${txt ? " " + txt : ""}</span>`;
   const H = (S.history || []).slice(-12).reverse();
-  const lastOk = k => (S.history || []).filter(x => x[k] ?? x.src?.[k]).at(-1)?.at;
-  // підключені джерела: показуються лише налаштовані (ok === null — ключа немає)
-  const SRC = [["intervals", "intervals.icu", S.intervals], ["garmin", "Garmin", S.garmin], ...Object.entries(S.sources || {}).map(([k, v]) => [k, v.name || k, v])].filter(x => x[2] && x[2].ok != null);
-  const was = (x, k) => x[k] ?? x.src?.[k];
+  const lastOk = k => (S.history || []).filter(x => x[k]).at(-1)?.at;
   $("upd").innerHTML = `<h3 class="sub">Останні оновлення даних</h3>
     <div class="srcs">
-      ${SRC.map(([k, n, v]) => `<div class="src"><b>${WK.esc(n)}</b>${okb(v.ok, v.ok ? "працює" : "помилка")}<small>Останнє успішне: ${lastOk(k) ? dt(lastOk(k)) : "—"}${v.dataDate ? ` · дані за ${v.dataDate}` : ""}</small>${v.ok ? "" : `<small class="err">${WK.esc(v.error || "")}</small>`}</div>`).join("") || `<p>Жодного джерела ще не підключено.</p>`}
+      <div class="src"><b>intervals.icu</b>${okb(S.intervals?.ok, S.intervals?.ok ? "працює" : "помилка")}<small>Останнє успішне: ${lastOk("intervals") ? dt(lastOk("intervals")) : "—"}</small>${S.intervals?.ok ? "" : `<small class="err">${WK.esc(S.intervals?.error || "")}</small>`}</div>
+      <div class="src"><b>Garmin</b>${okb(S.garmin?.ok, S.garmin?.ok ? "працює" : "помилка")}<small>Останнє успішне: ${lastOk("garmin") ? dt(lastOk("garmin")) : "—"}${S.garmin?.dataDate ? ` · дані за ${S.garmin.dataDate}` : ""}</small>${S.garmin?.ok ? "" : `<small class="err">${WK.esc(S.garmin?.error || "")}</small>`}</div>
     </div>
-    <div class="tbl"><table><thead><tr><th>Коли</th><th>Тип</th>${SRC.map(x => `<th>${WK.esc(x[1].replace(".icu", ""))}</th>`).join("")}<th>Сон</th></tr></thead><tbody>${H.map(x => `<tr><td>${dt(x.at)}</td><td>${SLOT[x.slot] || "—"}</td>${SRC.map(([k]) => `<td>${okb(was(x, k) ?? undefined)}</td>`).join("")}<td>${okb(x.sleepToday)}</td></tr>`).join("")}</tbody></table></div>
-    <p class="note">Розклад: ${PROF.slots.evening}:00 і ${PROF.slots.morning}:00, повтор о ${PROF.slots.retry}:00, якщо вранці не прийшов сон. GitHub запускає заплановані оновлення із затримкою, іноді до кількох годин. «Сон» — чи був уже сон за поточну ніч.</p>
+    <div class="tbl"><table><thead><tr><th>Коли</th><th>Тип</th><th>intervals</th><th>Garmin</th><th>Сон</th></tr></thead><tbody>${H.map(x => `<tr><td>${dt(x.at)}</td><td>${SLOT[x.slot] || "—"}</td><td>${okb(x.intervals)}</td><td>${okb(x.garmin)}</td><td>${okb(x.sleepToday)}</td></tr>`).join("")}</tbody></table></div>
+    <p class="note">Розклад: 23:00 і 10:00, повтор о 12:00, якщо вранці не прийшов сон. GitHub запускає заплановані оновлення із затримкою, іноді до кількох годин. «Сон» — чи був уже сон за поточну ніч.</p>
     <details class="howto"><summary>Деталі останнього оновлення</summary><dl class="updkv" style="margin-top:8px">
-      ${SRC.map(([, n, v]) => `<dt>${WK.esc(n)}</dt><dd class="muted">${parts(v.parts)}</dd>`).join("")}</dl></details>`;
+      <dt>intervals.icu</dt><dd class="muted">${parts(S.intervals?.parts)}</dd>
+      <dt>Garmin</dt><dd class="muted">${parts(S.garmin?.parts)}</dd></dl></details>`;
 }
 
 // ---------- ручне оновлення даних: запуск workflow через GitHub API ----------
-const API_R = `https://api.github.com/repos/${PROF.repo}/actions`;
+const API_R = "https://api.github.com/repos/nazarus15/training-dashboard/actions";
 const ghH = () => ({ Authorization: `Bearer ${WK.token()}`, Accept: "application/vnd.github+json" });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 $("runNow").onclick = async () => {
@@ -472,8 +430,7 @@ $("gcalForm").onsubmit = async e => {
 $("gcalSync").onclick = async () => { msg("gcalMsg", "Надсилаю…"); const n = await WK.gcalSyncJournal(); msg("gcalMsg", n === false ? "Спершу збережи адресу і секрет." : `Надіслано силових: ${n}.`, n === false ? "err" : "ok"); };
 // ---------- точний запуск оновлення (тригери Apps Script) ----------
 async function ghrunState() {
-  const url = SETP.gcalUrl || (PROF.repo === "nazarus15/training-dashboard" ? "https://script.google.com/macros/s/AKfycbz7sidAahcGzuyJ-vcuExzQ29349CX3tzsGy3QjBSRYC6Z8VF2IHOWTAoLpNLFlK-S6DA/exec" : "");
-  if (!url) { $("ghrunState").innerHTML = `<span class="pill today">Не підключено</span>`; return 0; }
+  const url = SETP.gcalUrl || "https://script.google.com/macros/s/AKfycbz7sidAahcGzuyJ-vcuExzQ29349CX3tzsGy3QjBSRYC6Z8VF2IHOWTAoLpNLFlK-S6DA/exec";
   try {
     const j = await (await fetch(url, { cache: "no-store" })).json();
     const n = j.updateTriggers;
@@ -495,39 +452,7 @@ $("ghrunBtn").onclick = async () => {
   } catch (err) { msg("ghrunMsg", errText(err), "err"); }
   finally { $("ghrunBtn").disabled = false; }
 };
-const privOf = s => ({ aiContext: s.aiContext || "", gcalUrl: s.gcalUrl || "", gcalSecret: s.gcalSecret || "", ...(s.body ? { body: s.body } : {}) });
-// ---------- профіль ----------
-function renderProf() {
-  $("pfName").value = PROF.name; $("pfTz").value = PROF.tz;
-  try { $("tzList").innerHTML = Intl.supportedValuesOf("timeZone").map(z => `<option value="${z}">`).join(""); } catch { }
-  $("pfSports").innerHTML = ["bike", "run", "swim", "str", "bjj"].map(k => `<label><input type="checkbox" value="${k}"${PROF.on(k) ? " checked" : ""}>${k === "bjj" ? "Групові заняття" + (PROF.on("bjj") ? ` (${WK.esc(PROF.mat.name)})` : "") : PROF.ALL[k].name}</label>`).join("");
-  $("pfMatName").value = PROF.mat.name || ""; $("pfMatRx").value = (PROF.mat.match || "").split("|").join(", ");
-  $("pfEv").value = PROF.slots.evening; $("pfMo").value = PROF.slots.morning; $("pfRe").value = PROF.slots.retry; $("pfAlt").checked = !!PROF.weekAlt.on;
-  const mat = () => $("pfMat").hidden = !$("pfSports").querySelector('[value="bjj"]').checked; mat(); $("pfSports").onchange = mat;
-  let b = {}; try { b = JSON.parse(localStorage.getItem("td_profile_body") || "{}") || {}; } catch { }
-  document.querySelectorAll("[data-b]").forEach(i => i.value = b[i.dataset.b] ?? "");
-}
-renderProf(); ["pfBtn", "metBtn", "gcalSave"].forEach(k => $(k).disabled = true);
-$("profForm").onsubmit = async e => {
-  e.preventDefault();
-  const tz = $("pfTz").value.trim(), sports = [...document.querySelectorAll("#pfSports input:checked")].map(i => i.value), ev = +$("pfEv").value, mo = +$("pfMo").value, re = +$("pfRe").value;
-  try { new Intl.DateTimeFormat("en", { timeZone: tz }); } catch { msg("pfMsg", "Невідомий часовий пояс. Обери зі списку, наприклад Europe/Warsaw.", "err"); return; }
-  if (!sports.length) { msg("pfMsg", "Обери хоча б один вид спорту.", "err"); return; }
-  if (!(mo < re && re < ev && ev <= 23)) { msg("pfMsg", "Години мають іти так: ранкове, повтор, вечірнє.", "err"); return; }
-  const words = $("pfMatRx").value.split(",").map(s => s.trim().toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).filter(Boolean);
-  const profile = { name: $("pfName").value.trim() || PROF.name, tz, sports, slots: { evening: ev, morning: mo, retry: re }, mat: { name: $("pfMatName").value.trim() || PROF.mat.name, match: words.join("|") }, weekAlt: { ...PROF.weekAlt, on: $("pfAlt").checked } };
-  const body = {}; document.querySelectorAll("[data-b]").forEach(i => { if (i.value !== "") body[i.dataset.b] = i.type === "number" ? +i.value : i.value; });
-  $("pfBtn").disabled = true; msg("pfMsg", "Зберігаю…");
-  try {
-    if (Object.keys(body).length || SETP.body) SETP.body = body;
-    const priv = await AUTH.encrypt(privOf(SETP));
-    const d = await WK.ghPut("settings.json", "journal", cur => ({ ...(cur || {}), profile, private: priv, updatedAt: new Date().toISOString() }), "Профіль");
-    lsSet("td_settings_cache", d); lsSet("td_profile_body", body);
-    msg("pfMsg", "Збережено. Оновлюю сторінку…", "ok"); setTimeout(() => location.reload(), 900);
-  } catch (err) { msg("pfMsg", errText(err), "err"); $("pfBtn").disabled = false; }
-};
-document.querySelectorAll("[data-repo]").forEach(e => e.textContent = PROF.repo.split("/")[1]);
-document.querySelectorAll("[data-ics]").forEach(e => e.textContent = PROF.site + "data/calendar.ics");
+const privOf = s => ({ aiContext: s.aiContext || "", gcalUrl: s.gcalUrl || "", gcalSecret: s.gcalSecret || "" });
 $("logout").onclick = async () => { await AUTH.logout(); location.reload(); };
 
 let PD = null;
@@ -542,7 +467,7 @@ $("metForm").onsubmit = async e => {
     const time = $("bjjTime").value, mins = +$("bjjMins").value || 90;
     PD = await WK.savePlanned(d => {
       let r = d.recurring.find(x => x.sport === "bjj");
-      if (!r) { r = { sport: "bjj", title: PROF.mat.name, from: WK.today() }; d.recurring.push(r); }
+      if (!r) { r = { sport: "bjj", title: "БЖЖ", from: WK.today() }; d.recurring.push(r); }
       Object.assign(r, { days, mins }); if (time) r.time = time; else delete r.time;
     }, "Розклад БЖЖ");
     msg("metMsg", "Збережено.", "ok");
@@ -555,9 +480,7 @@ $("metForm").onsubmit = async e => {
   renderGh(); verifyGh(); renderRec(); renderHealth();
   try { if (sessionStorage.getItem("forma-recovered")) { $("recBanner").hidden = false; $("pwForm").scrollIntoView(); } } catch { }
   const [S, P] = await Promise.all([WK.loadSettings(), WK.loadPlanned()]); PD = P;
-  SETP = { aiContext: S.aiContext, gcalUrl: S.gcalUrl, gcalSecret: S.gcalSecret, body: S.body };
-  if (S.privLost) msg("pfMsg", "Не вдалося прочитати збережені зашифровані налаштування. Щоб їх не стерти, збереження вимкнено: онови сторінку.", "err"); else renderProf(); // до цього моменту «Зберегти» вимкнено, щоб не затерти ще не прочитане
-  ["pfBtn", "metBtn", "gcalSave"].forEach(k => $(k).disabled = !!S.privLost); renderGcal(SETP); ghrunState();
+  SETP = { aiContext: S.aiContext, gcalUrl: S.gcalUrl, gcalSecret: S.gcalSecret }; renderGcal(SETP); ghrunState();
   renderOv(S); renderRecs(S);
   $("ftpFloor").value = S.ftpFloor; $("aiCtx").value = S.aiContext || WKX.DEFAULT_CONTEXT;
   const r = PD.recurring.find(x => x.sport === "bjj") || { days: [], mins: 90 };
