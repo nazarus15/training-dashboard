@@ -20,7 +20,7 @@ window.DESIGN = (() => {
     // новий дизайн завжди має явну тему: так у v2.css один набір темних токенів, без дублювання в @media
     if (theme() !== "auto") H.dataset.theme = theme(); else if (design === 2) H.dataset.theme = mq.matches ? "dark" : "light"; else delete H.dataset.theme;
     const m = document.querySelector('meta[name="theme-color"]');
-    if (m && design === 2) m.content = isDark() ? "#141118" : "#eceaf0";
+    if (m && design === 2) m.content = isDark() ? "#141118" : "#e3e2ec";
     else if (m && theme() === "dark") m.content = "#0e1419";
   }
   paint();

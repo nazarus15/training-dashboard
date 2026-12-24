@@ -389,3 +389,28 @@ a.ry:hover span{text-decoration:underline;text-underline-offset:3px}
 [data-design="2"]:not([data-theme="dark"]) .mbar .nav button{background:rgba(255,255,255,.6)}
 .g-amber .chip{background:rgba(40,16,4,.42)} button.g-amber:hover .chip{background:rgba(40,16,4,.6)}
 [data-design="2"] .pill.today{color:color-mix(in srgb,var(--warn) 86%,var(--ink))}
+
+/* ---------- силове: шапка тренування й таймер видно з відстані ---------- */
+.g-rust,[data-design="2"] .s-head{--gl:radial-gradient(circle at 108% 120%,transparent 46%,rgba(255,150,96,.42) 51%,rgba(214,84,30,.24) 58%,transparent 70%),radial-gradient(80% 90% at 100% 0,rgba(190,74,26,.62),transparent 75%),#351106}
+[data-design="2"] .s-head{background:var(--gl);color:#fff;--ink:#fff;--muted:rgba(255,255,255,.84);--soft:rgba(255,255,255,.14);--line:rgba(255,255,255,.24);--bg:rgba(255,255,255,.12);--panel:rgba(30,10,4,.55);--accent:#ffd9c2;--good:#a6ecc4;--warn:#ffe0c2;--grey:rgba(255,255,255,.8);--bad:#ffb8b8;color-scheme:dark;border-bottom:0;border-radius:24px 24px 0 0}
+[data-design="2"] .s-head .fxbar{background:rgba(255,255,255,.18)} [data-design="2"] .s-head .fxbar :is(i,span,b){background:#ffe3d2!important}
+html[data-design="2"] .s-head .btn:not(.ghost):not(.danger){background:#fff;border-color:#fff;color:#2b0e05}
+.sbar{font-size:14px;color:rgba(255,255,255,.84)} .sbar b{font-size:26px;font-weight:600;color:#fff;letter-spacing:-.02em;margin-right:2px}
+.sbar div{display:flex;gap:3px;margin-top:6px} .sbar i{flex:1;height:8px;border-radius:4px;background:rgba(255,255,255,.2)} .sbar i.on{background:#ffe3d2}
+[data-design="2"] .timer{background:radial-gradient(70% 160% at 0 0,rgba(92,82,230,.6),transparent 70%),#15124a;border-radius:24px 24px 0 0;padding-top:18px;overflow:hidden}
+[data-design="2"] .timer::before{content:"";position:absolute;left:0;top:0;height:6px;width:100%;transform-origin:0 0;transform:scaleX(var(--p,1));background:#b9b3ff;transition:transform .2s linear}
+[data-design="2"] .timer[data-kind="work"]{background:radial-gradient(70% 160% at 0 0,rgba(170,110,255,.65),transparent 70%),#2a1463}
+[data-design="2"] .timer[data-kind="prep"]{background:radial-gradient(70% 160% at 0 0,rgba(214,122,58,.6),transparent 70%),#4a210b}
+[data-design="2"] .timer .num{font-size:46px;font-weight:550;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums;color:#fff}
+[data-design="2"] .timer .eyebrow{opacity:.85!important}
+[data-design="2"] .timer button{border-radius:99px;border-color:transparent;background:rgba(255,255,255,.14);min-height:40px;min-width:40px}
+[data-design="2"] .timer .tpre button{min-height:34px;opacity:1}
+[data-design="2"] .timer .go{color:#ffe0c2}
+[data-design="2"] .play{border-radius:12px;background:var(--accent)}
+[data-design="2"] .week .day>.t:only-child{grid-column:1/-1}
+[data-design="2"] #sessionWrap .session{overflow:clip}
+@media (prefers-reduced-motion:reduce){[data-design="2"] .timer::before{transition:none}}
+.sbar{margin-bottom:8px}
+@media (min-width:821px){[data-design="2"] .timer{left:50%;right:auto;width:min(760px,100%);transform:translateX(-50%);padding-left:20px;padding-right:20px;box-shadow:0 -10px 40px rgba(10,6,30,.35)}}
+[data-design="2"] :is(.g,.card.glow,.s-head,.timer) :focus-visible,button.g:focus-visible{outline:2px solid #fff;outline-offset:2px}
+button.g:focus-visible{outline-color:var(--accent-3);outline-offset:3px}

@@ -207,7 +207,7 @@ function renderSession() {
     <label class="f2">Кінець<input type="datetime-local" name="en" value="${loc(L.finishedAt)}"></label>
     <button class="btn" type="submit">Зберегти час</button><span class="muted" style="font-size:12px">Без кінця тренування вважається незавершеним. Час піде в журнал і в Google Calendar.</span></form></details>` : "";
   let html = `<div class="s-head"><div class="eyebrow">${DOW[dObj(s.date).getDay()]}, ${fmtDay(s.date)} · оцінка ${WK.fmtMin(s.mins)}${s.manual ? " · додано вручну" : ""}</div>
-    <div class="row"><h3 style="font-size:28px">${esc(s.title)}</h3>${statusPill(s, L)}</div>${s.goal ? `<p>${esc(s.goal)}</p>` : ""}${(() => { const ds = WK.doneSession(s, logs[s.id]); return WK.barsHtml(WK.strengthEffects(ds || s)) + (ds ? `<div class="muted" style="font-size:12px">Ефект за відміченими підходами: ${ds.exercises.length} з ${ds.planned} вправ</div>` : ""); })()}${timing}${tEdit}<a class="muted" style="font-size:13px" href="planner.html?edit=${encodeURIComponent(s.id)}">Змінити в Планері</a></div>`;
+    <div class="row"><h3 style="font-size:28px">${esc(s.title)}</h3>${statusPill(s, L)}</div>${s.goal ? `<p>${esc(s.goal)}</p>` : ""}${(() => { const ds = WK.doneSession(s, logs[s.id]); return WK.barsHtml(WK.strengthEffects(ds || s)) + (ds ? `<div class="muted" style="font-size:12px">Ефект за відміченими підходами: ${ds.exercises.length} з ${ds.planned} вправ</div>` : ""); })()}${timing}${setsBar(s, L)}${tEdit}<a class="muted" style="font-size:13px" href="planner.html?edit=${encodeURIComponent(s.id)}">Змінити в Планері</a></div>`;
   if (!(s.exercises || []).length) html += `<div class="block"><div class="eyebrow">Програми ще немає</div><form data-progform="${esc(s.id)}" class="progform">
     <p class="muted" style="margin:0;font-size:13px">Додай вправи — з'являться підходи, щоб записати ваги й повтори. Формат як у Планері: одна вправа на рядок.</p>
     <textarea name="prog" rows="6" placeholder="- Жим лежачи 4x6 @штанга відп 2хв&#10;- Підтягування 4x5 @вага тіла&#10;- Жим штанги стоячи 3x8 @40кг"></textarea>
@@ -361,6 +361,12 @@ function runTimer(phases, onDone) {
   T = { phases, i: 0, end: Date.now() + phases[0].secs * 1000, onDone, last: null };
   $("timer").hidden = false; $("timer").classList.remove("over"); clearInterval(tInt); tick(); tInt = setInterval(tick, 200);
 }
+// новий дизайн: скільки підходів уже відмічено (одна риска — один підхід)
+function setsBar(s, L) {
+  if (document.documentElement.dataset.design !== "2" || !L.startedAt && !L.status) return "";
+  const all = (s.exercises || []).flatMap(ex => Array.from({ length: ex.sets || 0 }, (_, i) => !!L.sets?.[ex.key]?.[i]?.done)), n = all.filter(Boolean).length;
+  return all.length ? `<div class="sbar"><b>${n}</b> з ${all.length} підходів<div aria-hidden="true">${all.sort((a, b) => b - a).map(x => `<i${x ? ' class="on"' : ""}></i>`).join("")}</div></div>` : "";
+}
 function startTimer(sec) { runTimer([{ kind: "rest", label: "Відпочинок", secs: sec }]); }
 function startWork(sid, key, i, rest, ss) {
   const s = sessions[sid], ex = s.exercises.find(e => e.key === key), st = logs[sid].sets[key][i];
@@ -381,6 +387,7 @@ function startWork(sid, key, i, rest, ss) {
 function tick() {
   if (!T) return;
   const ph = T.phases[T.i], left = Math.ceil((T.end - Date.now()) / 1000);
+  $("timer").style.setProperty("--p", Math.max(0, Math.min(1, (T.end - Date.now()) / 1000 / ph.secs)).toFixed(3));
   $("timer").dataset.kind = ph.kind; $("tLbl").textContent = ph.label;
   renderPresets();
   if (left > 0) {
