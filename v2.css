@@ -428,3 +428,5 @@ button.g:focus-visible{outline-color:var(--accent-3);outline-offset:3px}
 
 @media (max-width:640px){[data-design="2"] #costKv{grid-template-columns:minmax(0,1fr)!important} [data-design="2"] #costKv dt{border:0!important;padding-bottom:0!important} [data-design="2"] #costKv dd{text-align:left!important;padding:2px 0 8px!important}}
 [data-design="2"] .filters button{border-radius:99px;padding-left:16px;padding-right:16px}
+[data-design="2"] .viewsw button{border-radius:99px}
+[data-design="2"] .viewsw button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
