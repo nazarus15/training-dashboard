@@ -32,7 +32,7 @@ window.CALB = (() => {
 .cb-w .bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}
 .cb-w .bar i{display:block;height:100%;background:var(--good)}
 .cb-w .muted{font-size:11px}
-.cb-det{grid-column:1/-1;background:var(--panel);padding:14px;scroll-margin:80px;display:flex;flex-direction:column;gap:10px}
+.cb-det{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px;display:flex;flex-direction:column;gap:10px}
 .cb-det h3{font-size:18px;margin:0}
 .cb-det .it.pday{display:block;padding:10px 0 0;border-top:1px solid var(--line);border-bottom:0}
 .cb-det .it.pday:first-of-type{border-top:0;padding-top:0}
@@ -128,25 +128,19 @@ window.CALB = (() => {
       const pct = wPlan ? Math.round(wDone / wPlan * 100) : null;
       html += `<div class="cb-w">${window.WA ? WA.pill(w, true) : ""}<span>факт <b>${wFact ? fmtDur(wFact) : "0"}</b>${wPlanMin ? ` · план ${WK.fmtMin(wPlanMin)}` : ""} год</span>${pct != null ? `<div class="bar" title="Виконано ${wDone} з ${wPlan}"><i style="width:${pct}%"></i></div><span class="muted">${wDone} з ${wPlan} виконано</span>` : ""}${wLoad ? `<span class="muted">навант. intervals ${Math.round(wLoad)}</span>` : ""}</div>`;
     }
-    html += `</div><p class="cb-note">Натисни на день, щоб відкрити його. Список за тижнями — «Тижні» вгорі.</p>`;
+    html += `</div><div class="cb-det" id="cbDet" aria-live="polite">${openDay ? detailHtml(openDay, days[openDay], t) : `<p class="cb-note">Натисни на день, щоб побачити деталі.</p>`}</div>
+      <p class="cb-note">Вигляд «Місяць» у тестовому режимі. Повернути звичний — «Тижні» вгорі.</p>`;
     const cal = document.getElementById("cal");
     cal.classList.add("cb-on");
     cal.innerHTML = html;
-    // відкритий день — одразу під своїм тижнем, щоб не шукати його внизу сторінки
-    const show = () => {
-      document.getElementById("cbDet")?.remove(); if (!openDay) return;
-      const g = cal.querySelector(".cb-grid"), i = [...g.children].findIndex(x => x.dataset.day === openDay); if (i < 0) return;
-      let w = g.children[i]; while (w && !w.classList.contains("cb-w")) w = w.nextElementSibling;
-      const x = document.createElement("div"); x.className = "cb-det"; x.id = "cbDet"; x.setAttribute("aria-live", "polite"); x.innerHTML = detailHtml(openDay, days[openDay], t); w.after(x);
-    };
-    show();
     cal.onclick = e => {
       const b = e.target.closest(".cb-d"); if (!b) return;
       openDay = b.dataset.day;
       cal.querySelectorAll(".cb-d.sel").forEach(x => x.classList.remove("sel")); b.classList.add("sel");
-      show(); document.getElementById("cbDet").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "nearest" });
+      document.getElementById("cbDet").innerHTML = detailHtml(openDay, days[openDay], t);
+      if (!matchMedia("(min-width:821px)").matches) document.getElementById("cbDet").scrollIntoView({ behavior: "smooth", block: "nearest" });
     };
     document.getElementById("mSum").textContent = `${planned ? `Виконано ${done} із ${planned} запланованих${missed ? `, пропущено ${missed}` : ""}. ` : ""}Тренувань за місяць: ${fmtDur(factS) || "0"} год.`;
   }
-  return { on, render, mountToggle, today: () => { openDay = WK.today(); } };
+  return { on, render, mountToggle };
 })();
