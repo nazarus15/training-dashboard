@@ -11,16 +11,13 @@
 <meta name="apple-mobile-web-app-title" content="Форма">
 <meta name="theme-color" content="#eef1f4">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<script src="site.config.js?v=1798153405"></script>
-<script src="mode.js?v=1798153405"></script>
-<script src="profile.js?v=1798153405"></script>
-<script src="design.js?v=1798153405"></script>
+<script src="design.js?v=1798148818"></script>
 <title>Рекорди · Форма Назара</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
-<link rel="stylesheet" href="ui.css?v=1798153405">
-<link rel="stylesheet" href="workout.css?v=1798153405">
+<link rel="stylesheet" href="ui.css?v=1798148818">
+<link rel="stylesheet" href="workout.css?v=1798148818">
 <style>
 :root{--page-w:1100px}
 /* Layout: три розділи (БЖЖ, вело, силове), у кожному сітка карток-рекордів; для силового — таблиця прогресу вправ. */
@@ -58,9 +55,8 @@ h3.cat{font-size:17px;margin:6px 0 -4px}
   .st td[data-l]::before{content:attr(data-l);display:block;font-family:var(--f-data);font-size:10px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
 }
 </style>
-<link rel="stylesheet" href="v2.css?v=1798153405">
-<script src="layer.js?v=1798153405"></script>
-<script src="auth.js?v=1798153405"></script>
+<link rel="stylesheet" href="v2.css?v=1798148818">
+<script src="auth.js?v=1798148818"></script>
 </head>
 <body>
 <header class="site"><a class="brand" href="./" aria-label="Форма Назара — Огляд"><img src="favicon.svg" alt="" width="22" height="22">Форма Назара</a>
@@ -76,11 +72,8 @@ h3.cat{font-size:17px;margin:6px 0 -4px}
   <p class="intro">Рахується автоматично з тренувань intervals.icu (2 роки), кривої потужності за весь час і силового журналу. «Новий» — рекорд за останні 14 днів. Що показувати, обирається в Налаштуваннях.</p>
   <div id="out"><div class="notice">Рахую…</div></div>
 </div>
-<script src="exercises.js?v=1798153405"></script>
-<script src="endurance.js?v=1798153405"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
-<script src="charts.js?v=1798153405"></script>
-<script src="workout.js?v=1798153405"></script>
+<script src="exercises.js?v=1798148818"></script>
+<script src="workout.js?v=1798148818"></script>
 <script>
 "use strict";
 const $ = id => document.getElementById(id), esc = WK.esc;
@@ -89,7 +82,13 @@ const fd = s => { if (!s) return ""; const d = new Date(s.slice(0, 10) + "T12:00
 const hm = s => { const m = Math.round((s || 0) / 60); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`; };
 const nf = (v, n = 0) => (+v).toFixed(n).replace(".", ",");
 const isNew = d => d && (Date.now() - new Date(d.slice(0, 10) + "T12:00:00")) / 864e5 <= 14;
-const sportOf = PROF.sportOf;
+const sportOf = a => {
+  if (/Ride$|Cyclocross/.test(a.type || "")) return "bike";
+  if (a.type === "BJJ") return "bjj";
+  if (/mixed martial|бжж|bjj|jiu/i.test(a.name || "")) return "bjj"; // Garmin записує БЖЖ як «Mixed Martial Arts» — усе це БЖЖ
+  if (a.type === "Strength" || a.type === "WeightTraining" || /strength|силов/i.test(a.name || "")) return "str";
+  return "other";
+};
 const best = (arr, f) => arr.reduce((b, a) => (f(a) ?? -Infinity) > (b ? f(b) ?? -Infinity : -Infinity) ? a : b, null);
 const groupBy = (arr, k) => arr.reduce((o, a) => ((o[k(a)] ??= []).push(a), o), {});
 function streak(dates, minPerWeek) {
@@ -144,13 +143,11 @@ function bikeCards(A, P) {
   c.push(card("bike_month", "Найбільше кілометрів за місяць", mo && Math.round(mo[1]), "км", mo && `${MON[+mo[0].slice(5) - 1]} ${mo[0].slice(0, 4)}`, mo && mo[2].at(-1).date));
   return c;
 }
-function spark(vals, dates, name, unit) {
+function spark(vals) {
   if (vals.length < 2) return "";
-  const id = "sp_" + name, cs = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-  window.CH?.def(id, () => ({ dates, data: { labels: dates.map(d => `${+d.slice(8, 10)}.${d.slice(5, 7)}`), datasets: [{ type: "line", label: unit, data: vals.map(v => Math.round(v * 10) / 10), borderColor: cs("--accent"), backgroundColor: cs("--accent"), borderWidth: 2.5, pointRadius: 4, tension: .2 }] }, options: { scales: { x: { grid: { display: false } }, y: { grace: "10%" } } } }), { title: name });
   const w = 90, h = 24, mn = Math.min(...vals), mx = Math.max(...vals), k = mx - mn || 1;
   const pts = vals.map((v, i) => `${(i / (vals.length - 1) * (w - 4) + 2).toFixed(1)},${(h - 2 - (v - mn) / k * (h - 4)).toFixed(1)}`).join(" ");
-  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" data-ch="${esc(id)}" role="button" tabindex="0" aria-label="Динаміка: ${esc(name)}, відкрити докладно" style="padding:10px 0;box-sizing:content-box"><polyline points="${pts}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
 }
 // категорії вправ — зі словника (exercises.js); порядок — порядок таблиць
 const catOf = (cid, name) => (EX.BY[cid] || EX.canon(name)).cat;
@@ -186,14 +183,14 @@ function strengthCards(A, PD, JL, BW) {
   const wTxt = (p, w, add, impl = 1) => p.type === "bw" ? (add ? `тіло + ${kg(add)} кг` : `вага тіла`) : impl > 1 ? `${impl}×${kg(w / impl)} кг` : `${kg(w)} кг`;
   const row = p => {
     const h = p.hist, last = h.at(-1);
-    if (p.type === "time") { const b = best(h, x => x.secs); return `<tr><td class="nm">${esc(p.name)}</td><td class="num" data-l="Найдовше">${b.secs} с<br><span class="muted" style="font-size:12px">${fd(b.date)}</span></td><td class="emp">—</td><td data-l="Динаміка">${spark(h.map(x => x.secs), h.map(x => x.date), p.name, "Утримання, с")}</td><td class="num" data-l="Останнє">${last.secs} с · ${fd(last.date)}</td></tr>`; }
+    if (p.type === "time") { const b = best(h, x => x.secs); return `<tr><td class="nm">${esc(p.name)}</td><td class="num" data-l="Найдовше">${b.secs} с<br><span class="muted" style="font-size:12px">${fd(b.date)}</span></td><td class="emp">—</td><td data-l="Динаміка">${spark(h.map(x => x.secs))}</td><td class="num" data-l="Останнє">${last.secs} с · ${fd(last.date)}</td></tr>`; }
     const bw = best(h, x => x.maxW * 1000 + x.maxWr), bs = best(h, x => x.score);
     const newRec = h.length > 1 && (bs.date === last.date && isNew(last.date));
     const sub = x => `<br><span class="muted" style="font-size:12px">${x}</span>`;
     return `<tr><td class="nm">${esc(p.name)}${newRec ? ` <span class="up">новий</span>` : ""}</td>
       <td class="num" data-l="Вага за раз">${wTxt(p, bw.maxW, bw.add, bw.impl)} × ${bw.maxWr}${sub(fd(bw.date))}</td>
       <td class="num" data-l="Найкращий підхід">${wTxt(p, bs.topW, bs.topAdd, bs.impl)} × ${bs.topR}${sub((bs.e1 ? `≈ 1ПМ ${kg(Math.round(bs.e1))} кг · ` : "") + fd(bs.date))}</td>
-      <td data-l="Динаміка">${spark(h.map(x => x.e1 ?? x.score), h.map(x => x.date), p.name, h.some(x => x.e1) ? "Оціночний 1ПМ, кг" : "Результат")}</td>
+      <td data-l="Динаміка">${spark(h.map(x => x.e1 ?? x.score))}</td>
       <td class="num" data-l="Останнє тренування">${wTxt(p, last.lastW, last.lastAdd, last.impl)} × ${last.lastR}${sub((last.lastE1 ? `≈ 1ПМ ${kg(Math.round(last.lastE1))} кг · ` : "") + fd(last.date))}</td></tr>`;
   };
   const rows = Object.values(per);
@@ -225,8 +222,7 @@ function strengthCards(A, PD, JL, BW) {
     const [, color] = WK.SPORT[sport];
     return `<section class="sport" style="--sc:${color}"><h2><i></i>${title}</h2>${vis.filter(c => c.wide).map(c => c.html).join("")}<div class="rgrid">${vis.filter(c => !c.wide).map(c => c.html).join("")}</div></section>`;
   };
-  const endur = sp => window.ENDUR && PROF.on(sp) ? sec(sp, PROF.ALL[sp].name, ENDUR.records(A, sp).map(([id, l, v, u, d]) => card(`${sp}_${id}`, l, v, u, d && fd(d), d))) : "";
-  $("out").innerHTML = [PROF.on("bjj") ? sec("bjj", PROF.ALL.bjj.name, bjjCards(A)) : "", PROF.on("bike") ? sec("bike", "Велосипед", bikeCards(A, P)) : "", endur("run"), endur("swim"), PROF.on("str") && sec("strength", "Силові", strengthCards(A, PD, JL, P?.weight))].filter(Boolean).join("") || `<div class="notice">Усі рекорди приховані в Налаштуваннях.</div>`;
+  $("out").innerHTML = [sec("bjj", "БЖЖ", bjjCards(A)), sec("bike", "Велосипед", bikeCards(A, P)), sec("strength", "Силові", strengthCards(A, PD, JL, P?.weight))].join("") || `<div class="notice">Усі рекорди приховані в Налаштуваннях.</div>`;
   $("out").style.cssText = "display:flex;flex-direction:column;gap:26px";
 })();
 </script>
