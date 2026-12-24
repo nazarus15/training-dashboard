@@ -215,6 +215,9 @@ function run(W, A, P, G) {
       <div class="rrows">${R.comps.map(([n, s, w, d]) => `<div class="rrow"><span class="top"><span>${n}</span><b>${s}</b></span><span class="rbar"><i style="width:${s}%;background:var(${col(s)})"></i></span><small>${esc(d)} · вага ${Math.round(w * 100)}%</small></div>`).join("")}</div>`;
   } else $("readiness").innerHTML = `<p class="note">Немає даних Garmin.</p>`;
 
+  // для нового дизайну (v2.js, metrics.js)
+  Object.assign(window.OV, { R, HV, ready: true });
+
   // ---------- strip ----------
   const tsbZone = t => t > 5 ? ["Свіжий", "acc"] : t >= -10 ? ["Сіра зона", "grey"] : t >= -30 ? ["Оптимальна", "good"] : ["Ризик", "bad"];
   const hw = G.hrvWeek?.at(-1);

@@ -9,11 +9,12 @@
 //  • запис (PUT/POST/DELETE), Apps Script і GitHub Actions — лише мережа: про чергу без зв'язку дбають сторінки
 //    (td_pending_logs для силових, td_planned_queue для Планера).
 // Відповідь з кешу замість мережі позначається заголовком X-TD-Offline і повідомленням сторінці (плашка «Офлайн»).
-const VERSION = "td-2026-11-30";
+const VERSION = "td-2026-12-24";
 const SHELL = `${VERSION}-shell`, DATA = `${VERSION}-data`, LIB = "td-lib-1";
 const PAGES = ["./", "index.html", "calendar.html", "planner.html", "strength.html", "records.html", "settings.html"];
 const ASSETS = ["ui.css", "workout.css", "auth.js", "exercises.js", "workout.js", "app.js", "datax.js", "export.js", "strength.js", "strength-progress.js", "strength-volume.js",
-  "calendar-beta.js", "forecast.js", "health-watch.js", "ftp-check.js", "bjj.js", "weight.js", "weeks.js", "collapse.js", "exercises-editor.js", "favicon.svg", "favicon.ico", "apple-touch-icon.png", "icon-192.png", "icon-512.png", "manifest.webmanifest", "pubkey.json", "keyring.json"];
+  "calendar-beta.js", "forecast.js", "health-watch.js", "ftp-check.js", "bjj.js", "weight.js", "weeks.js", "collapse.js", "exercises-editor.js",
+  "design.js", "v2.css", "v2.js", "fonts/geologica-cyrillic-wght-normal.woff2", "fonts/geologica-cyrillic-ext-wght-normal.woff2", "fonts/geologica-latin-wght-normal.woff2", "favicon.svg", "favicon.ico", "apple-touch-icon.png", "icon-192.png", "icon-512.png", "manifest.webmanifest", "pubkey.json", "keyring.json"];
 const CDN = ["https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"];
 
 self.addEventListener("install", e => {
