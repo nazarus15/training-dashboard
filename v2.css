@@ -430,4 +430,3 @@ button.g:focus-visible{outline-color:var(--accent-3);outline-offset:3px}
 [data-design="2"] .filters button{border-radius:99px;padding-left:16px;padding-right:16px}
 [data-design="2"] .viewsw button{border-radius:99px}
 [data-design="2"] .viewsw button[aria-pressed="true"]{background:var(--ink)!important;color:var(--bg)!important}
-[data-design="2"] .ldsvg{touch-action:pan-y;cursor:crosshair}
