@@ -62,7 +62,7 @@
     const hasTon = hs.some(h => h.ton);
     // найбільша вага за тренування — окрема лінія поруч з 1ПМ (у кг, та сама вісь)
     const showMax = mU === "кг" && mShort !== "найбільша вага" && hs.some(h => h.maxW);
-    CH.draw("progChart", () => ({ dates: hs.map(h => h.date),
+    window.CH?.draw("progChart", () => ({ dates: hs.map(h => h.date),
       data: { labels: hs.map(h => fd(h.date)), datasets: [
         { type: "line", label: mName, data: vals, borderColor: css("--accent"), backgroundColor: css("--accent"), borderWidth: 2.5, pointRadius: 4, tension: .25, spanGaps: true, yAxisID: "y", order: 1 },
         ...(showMax ? [{ type: "line", label: "Найбільша вага, кг", data: hs.map(h => h.maxW), borderColor: css("--accent-2") || "#c63", backgroundColor: css("--accent-2") || "#c63", borderWidth: 2, borderDash: [5, 4], pointRadius: 3, pointStyle: "rectRot", stepped: false, tension: 0, spanGaps: true, yAxisID: "y", order: 1 }] : []),

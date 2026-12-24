@@ -46,7 +46,7 @@ window.WT = (() => {
       : "7-денне середнє згладжує коливання води; дивись на тренд, а не на окремий день.";
     if (typeof Chart === "undefined" || !$("wtChart")) return;
     const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-    CH.draw("wtChart", () => {
+    window.CH?.draw("wtChart", () => {
       const since = WK.addDays(t, -perDays("wt") + 1), pts = all.filter(p => p.date >= since);
       const days = []; for (let d = since; d <= t; d = WK.addDays(d, 1)) days.push(d);
       const byD = Object.fromEntries(pts.map(p => [p.date, p.kg]));

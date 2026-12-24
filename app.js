@@ -85,7 +85,8 @@ const PER = { cfg: {}, glob: lsJ("td_per_glob", null), own: lsJ("td_per_own", {}
 // ефективний період у днях: свій у картці → загальний → типовий; не довший за наявні дані
 function perDays(id) { const c = PER.cfg[id]; if (!c) return 90; const v = PER.own[id] ?? PER.glob ?? c.def; return Math.min(v, c.max || v); }
 function perChips(id) {
-  const c = PER.cfg[id], cur = PER.own[id] ?? PER.glob ?? c.def;
+  const c = PER.cfg[id]; if (!c) return "";
+  const cur = PER.own[id] ?? PER.glob ?? c.def;
   let firstAbove = true;
   return PERIODS.map(([d, t]) => {
     // варіанти, довші за наявні дані, не показуємо: замість першого з них — «усе»
