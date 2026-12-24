@@ -91,10 +91,6 @@ window.MX = (() => {
   const dG = d => `${+d.slice(8)} ${MONG[+d.slice(5, 7) - 1]}`, dS = d => `${+d.slice(8)}.${d.slice(5, 7)}`;
   const pl = (n, a, b, c) => n % 10 === 1 && n % 100 !== 11 ? a : n % 10 >= 2 && n % 10 <= 4 && !(n % 100 >= 11 && n % 100 <= 14) ? b : c;
   const put = (id, h) => { const e = $(id); if (e) e.innerHTML = h; };
-  // докладний вигляд для SVG-графіків: ті самі числа, але на весь екран (charts.js)
-  const css = n => window.CH.css(n);
-  const ser = (label, data, c, x = {}) => ({ type: "line", label, data, borderColor: css(c), backgroundColor: css(c), borderWidth: 2.5, pointRadius: 0, tension: .25, spanGaps: true, ...x });
-  const rnd = (v, d = 1) => v == null ? null : +(+v).toFixed(d);
   const none = t => `<p class="note">${t}</p>`;
   const CUTS = [[.25, "25%"], [.4, "40%"], [.55, "55%"], [.7, "70%"]];
   let cut = .4, race = null; try { race = localStorage.getItem("td_race") || null; } catch { }
@@ -111,10 +107,12 @@ window.MX = (() => {
     else if (hasR) say = `До ${dG(race)} замало часу, щоб вийти у свіжу форму з цим зменшенням. Спробуй зменшити сильніше.`;
     else if (w) say = w[0] === 0 ? `Ти вже свіжий: форма <b>${sg(T.tsb)}</b>. Якби гонка була сьогодні, підведення не потрібне.` : `Якби почав підведення сьогодні, гонкова форма була б <b>з ${dG(add(t, w[0]))}${w[1] < c.length - 1 ? ` до ${dG(add(t, w[1]))}` : ""}</b>. Фітнес на цей час: ${fx(at.ctl)} із ${fx(T.ctl)} (${sg(loss(at.ctl))}%).`;
     else say = "З таким зменшенням форма за 5 тижнів не піднімається до +5. Спробуй зменшити сильніше.";
-    const N = Math.min(c.length - 1, 60), vals = c.slice(0, N + 1);
-    put("mxPeak", `<p class="mx-big">${say}</p><div class="mx-ctl"><label>Зменшити навантаження на <span class="per" role="group" aria-label="Зменшення навантаження">${CUTS.map(([v, n]) => `<button type="button" data-cut="${v}" aria-pressed="${v === cut}">${n}</button>`).join("")}</span></label><label>Дата гонки, якщо є <input type="date" id="mxRace" min="${add(t, 1)}" value="${race || ""}"></label></div><div class="chart short"><canvas id="mxPeak_c" aria-label="Форма і фітнес під час підведення"></canvas></div><p class="note">Модель: звичне навантаження за 4 тижні (${fx(base)} на день) мінус вибраний відсоток. Свіжою для гонки зазвичай вважають форму від +5 до +20. Модель не бачить сну, стресу і хвороб, тож це орієнтир.</p>`);
-    window.CH?.draw("mxPeak_c", () => ({ note: "Смуга — гонкова форма, від +5 до +20", dates: vals.map((_, i) => add(t, i)), data: { labels: vals.map((_, i) => i ? dS(add(t, i)) : "сьогодні"), datasets: [ser("Форма (TSB)", vals.map(x => rnd(x.tsb)), "--accent-2"), ser("Фітнес (CTL)", vals.map(x => rnd(x.ctl)), "--accent", { yAxisID: "f", borderDash: [6, 5] })] },
-      options: { scales: { x: { grid: { display: false } }, y: { suggestedMin: -15, suggestedMax: 24, title: { display: true, text: "форма" } }, f: { position: "right", grid: { display: false }, title: { display: true, text: "фітнес" } } } } , plugins: [{ id: "race", beforeDatasetsDraw(q) { const { ctx, chartArea: a, scales: { y, x } } = q; ctx.save(); ctx.fillStyle = q.$good ??= css("--good"); ctx.globalAlpha = .16; ctx.fillRect(a.left, y.getPixelForValue(20), a.right - a.left, y.getPixelForValue(5) - y.getPixelForValue(20)); if (hasR && dr <= N) { ctx.globalAlpha = .7; ctx.strokeStyle = q.$ink; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.moveTo(x.getPixelForValue(dr), a.top); ctx.lineTo(x.getPixelForValue(dr), a.bottom); ctx.stroke(); } ctx.restore(); } }] }), { title: "Пік форми під гонку" });
+    // графік
+    const W = wid("mxPeak"), R = W - 4, N = Math.min(c.length - 1, 60), X = i => 34 + i / N * (R - 34), vals = c.slice(0, N + 1), lo = Math.min(-15, ...vals.map(x => x.tsb)) - 2, hi = Math.max(24, ...vals.map(x => x.tsb)) + 2, Y = v => 150 - (v - lo) / (hi - lo) * 138;
+    const cl = Math.min(...vals.map(x => x.ctl)) * .8, ch = Math.max(...vals.map(x => x.ctl)) * 1.04, YC = v => 150 - (v - cl) / (ch - cl) * 138, path = (f, k) => vals.map((x, i) => (i ? "L" : "M") + X(i).toFixed(1) + " " + f(x[k]).toFixed(1)).join("");
+    const step = N > 40 ? W < 420 ? 21 : 14 : W < 420 ? 14 : 7; let ax = ""; for (let i = 0; i <= N; i += step) ax += `<text x="${X(i)}" y="170" text-anchor="${i ? i + step > N && X(i) > R - 20 ? "end" : "middle" : "start"}">${i ? dS(add(t, i)) : "сьогодні"}</text>`;
+    const svg = `<svg viewBox="0 0 ${W} 176" role="img" aria-label="Форма і фітнес під час підведення"><rect x="34" width="${R - 34}" y="${Y(20)}" height="${Y(5) - Y(20)}" fill="var(--good)" opacity=".15" rx="6"/><text x="${R - 10}" y="${Y(20) + 16}" text-anchor="end">гонкова форма</text>${[-10, 0, 10, 20].map(v => `<text x="26" y="${Y(v) + 4}" text-anchor="end">${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v)}</text>`).join("")}<path d="M34 ${Y(0)}H${R}" stroke="var(--line)"/>${hasR && dr <= N ? `<path d="M${X(dr)} 8V150" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="3 4"/><text x="${X(dr) - 6}" y="146" text-anchor="end">старт</text>` : ""}<path d="${path(YC, "ctl")}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-dasharray="6 5"/><path d="${path(Y, "tsb")}" fill="none" stroke="var(--accent-2)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>${ax}</svg>`;
+    put("mxPeak", `<p class="mx-big">${say}</p><div class="mx-ctl"><label>Зменшити навантаження на <span class="per" role="group" aria-label="Зменшення навантаження">${CUTS.map(([v, n]) => `<button type="button" data-cut="${v}" aria-pressed="${v === cut}">${n}</button>`).join("")}</span></label><label>Дата гонки, якщо є <input type="date" id="mxRace" min="${add(t, 1)}" value="${race || ""}"></label></div>${svg}<div class="mx-leg"><span><i style="--c:var(--accent-2)"></i>Форма (TSB)</span><span><i style="--c:var(--accent)"></i>Фітнес (CTL), пунктир, своя шкала</span></div><p class="note">Модель: звичне навантаження за 4 тижні (${fx(base)} на день) мінус вибраний відсоток. Свіжою для гонки зазвичай вважають форму від +5 до +20. Модель не бачить сну, стресу і хвороб, тож це орієнтир.</p>`);
   }
 
   const ALLON = k => !["bjj", "bike", "run", "swim", "str"].includes(k) || PROF.on(k);
@@ -140,12 +138,10 @@ window.MX = (() => {
   }
 
   function cv(O) {
-    // «звичне» — завжди за 90 днів; період змінює лише те, що намальовано
-    const all = calc.cv(O.wr).filter(x => x.cv != null), c90 = all.slice(-90), from = add(O.today.date, -perDays("cv") + 1), c = all.filter(x => x.date >= from); if (c90.length < 21 || c.length < 2) return put("mxCv", none("Замало ночей з HRV: потрібно щонайменше три тижні."));
-    const now = c90.at(-1).cv, m = med(c90.map(x => x.cv)), r = now / m;
+    const c = calc.cv(O.wr).filter(x => x.cv != null).slice(-90); if (c.length < 21) return put("mxCv", none("Замало ночей з HRV: потрібно щонайменше три тижні."));
+    const now = c.at(-1).cv, m = med(c.map(x => x.cv)), r = now / m, hi = Math.max(...c.map(x => x.cv)) * 1.1, W = wid("mxCv"), X = i => i / (c.length - 1) * W, Y = v => 112 - v / hi * 104;
     const say = r > 1.35 ? `HRV стрибає більше, ніж зазвичай: <b>${fx(now, 1)}%</b> проти звичних ${fx(m, 1)}%. Організм ще підлаштовується до навантаження або режиму.` : r < .7 ? `HRV дуже рівна: <b>${fx(now, 1)}%</b> проти звичних ${fx(m, 1)}%.` : `HRV коливається як зазвичай: <b>${fx(now, 1)}%</b>, твоя звична — ${fx(m, 1)}%.`;
-    put("mxCv", `<p class="mx-big">${say}</p><div class="chart short"><canvas id="mxCv_c" aria-label="Коливання HRV за період"></canvas></div><p class="note">Розкид нічної HRV за 7 ночей відносно її середнього. Показує не рівень, а стабільність: ріст часто видно раніше, ніж падіння самої HRV.</p>`);
-    window.CH?.draw("mxCv_c", () => { const f = add(O.today.date, -perDays("cv") + 1), q = all.filter(x => x.date >= f); return { dates: q.map(x => x.date), data: { labels: q.map(x => dS(x.date)), datasets: [ser("Розкид за 7 ночей, %", q.map(x => rnd(x.cv)), "--accent-3"), ser("Твоє звичне, %", q.map(() => rnd(m)), "--grey", { borderDash: [4, 5], borderWidth: 1.5 })] }, options: { scales: { x: { grid: { display: false } }, y: { min: 0, title: { display: true, text: "%" } } } } }; }, { title: "Стабільність HRV", chips: () => perChips("cv") });
+    put("mxCv", `<p class="mx-big">${say}</p><svg viewBox="0 0 ${W} 132" role="img" aria-label="Коливання HRV за 90 днів"><path d="M0 ${Y(m)}H${W}" stroke="var(--grey)" stroke-dasharray="4 5"/><path d="${c.map((x, i) => (i ? "L" : "M") + X(i).toFixed(1) + " " + Y(x.cv).toFixed(1)).join("")}" fill="none" stroke="var(--accent-3)" stroke-width="2.5" stroke-linejoin="round"/><text x="0" y="129">${dS(c[0].date)}</text><text x="${W}" y="129" text-anchor="end">${dS(c.at(-1).date)}</text></svg><div class="mx-leg"><span><i style="--c:var(--accent-3)"></i>Розкид за 7 ночей</span><span><i style="--c:var(--grey)"></i>Твоє звичне, ${fx(m, 1)}%</span></div><p class="note">Розкид нічної HRV за 7 ночей відносно її середнього. Показує не рівень, а стабільність: ріст часто видно раніше, ніж падіння самої HRV.</p>`);
   }
 
   function inf(O) {
@@ -182,26 +178,22 @@ window.MX = (() => {
     const m = calc.cp(O.P.models); if (!m) return put("mxHold", none("Немає моделей критичної потужності."));
     const W = wid("mxHold"), H = 130, X = s => 30 + Math.log(s / 90) / Math.log(1800 / 90) * (W - 34), pw = s => m.cp + m.w / s, y0 = m.cp * .95, y1 = pw(90) * 1.02, Y = p => H - (p - y0) / (y1 - y0) * (H - 8);
     const lo = Math.ceil(m.cp / 5) * 5 + 5, hi = Math.floor((m.cp + m.w / 90) / 5) * 5; holdP ??= Math.round(m.cp * 1.15 / 5) * 5; holdP = Math.min(hi, Math.max(lo, holdP));
-    window.CH?.def("mxHold", () => { const S = [...Array(59)].map((_, i) => 90 + i * 30).filter(s => s <= 1800); return { data: { labels: S.map(dur), datasets: [ser("Потужність, Вт", S.map(s => Math.round(pw(s))), "--z2"), ser("Критична потужність, Вт", S.map(() => Math.round(m.cp)), "--grey", { borderDash: [4, 5], borderWidth: 1.5 })] }, options: { scales: { x: { grid: { display: false } }, y: { title: { display: true, text: "Вт" } } } } }; }, { title: "Скільки втримаєш" });
     put("mxHold", `<p class="mx-big" id="mxHoldT" aria-live="polite"></p><label class="mx-sl"><span>Потужність</span><input type="range" id="mxHoldP" min="${lo}" max="${hi}" step="5" value="${holdP}"></label>
-      <svg id="mxHoldS" viewBox="0 0 ${W} ${H + 18}" role="img" aria-label="Скільки втримаєш потужність" style="touch-action:pan-y;cursor:crosshair"><path d="M30 ${Y(m.cp)}H${W - 4}" stroke="var(--grey)" stroke-dasharray="4 5"/><text x="0" y="${Y(m.cp) + 4}">${fx(m.cp)}</text><path d="${[...Array(41)].map((_, i) => 90 * (1800 / 90) ** (i / 40)).map((s, i) => (i ? "L" : "M") + X(s).toFixed(1) + " " + Y(pw(s)).toFixed(1)).join("")}" fill="none" stroke="var(--z2)" stroke-width="2.5"/>${[2, 5, 10, 30].map(x => `<text x="${X(x * 60)}" y="${H + 15}" text-anchor="${x === 30 ? "end" : "middle"}">${x} хв</text>`).join("")}<g id="mxHoldG"><path d="M0 0V${H}" stroke="var(--ink)" opacity=".35"/><circle r="6" fill="var(--ink)"/></g></svg>
-      <button type="button" class="ch-more" data-ch="mxHold">На весь екран</button>
+      <svg viewBox="0 0 ${W} ${H + 18}" aria-hidden="true"><path d="M30 ${Y(m.cp)}H${W - 4}" stroke="var(--grey)" stroke-dasharray="4 5"/><text x="0" y="${Y(m.cp) + 4}">${fx(m.cp)}</text><path d="${[...Array(41)].map((_, i) => 90 * (1800 / 90) ** (i / 40)).map((s, i) => (i ? "L" : "M") + X(s).toFixed(1) + " " + Y(pw(s)).toFixed(1)).join("")}" fill="none" stroke="var(--z2)" stroke-width="2.5"/>${[2, 5, 10, 30].map(x => `<text x="${X(x * 60)}" y="${H + 15}" text-anchor="${x === 30 ? "end" : "middle"}">${x} хв</text>`).join("")}<g id="mxHoldG"><path d="M0 0V${H}" stroke="var(--ink)" opacity=".35"/><circle r="6" fill="var(--ink)"/></g></svg>
       <div class="mx-chips">${[3, 5, 8, 12, 20].map(x => [x, m.cp + m.w / (x * 60)]).map(([x, w]) => `<span><b>${fx(w)}</b> Вт<small>${x} хв</small></span>`).join("")}</div>
       <p class="note">Модель критичної потужності: ${fx(m.cp)} Вт можна тримати довго, а запас понад неї — ${fx(m.w / 1000, 1)} кДж. Це медіана моделей intervals.icu за 42 дні. Найточніше між 3 і 20 хвилинами; втома й спека час скорочують.</p>`);
     const say = () => { const e = $("mxHoldT"); if (e) e.innerHTML = `<b>${holdP} Вт</b> втримаєш приблизно <b>${dur(calc.hold(holdP, m.cp, m.w))}</b>.`; const s = Math.min(1800, calc.hold(holdP, m.cp, m.w)), g = $("mxHoldG"); g.children[0].setAttribute("d", `M${X(s)} ${Y(holdP)}V${H}`); g.children[1].setAttribute("cx", X(s)); g.children[1].setAttribute("cy", Y(holdP)); $("mxHoldP").setAttribute("aria-valuetext", `${holdP} Вт`); };
-    // дотик або рух по кривій = повзунок
-    { const v = $("mxHoldS"); let down = false; const pick = e => { const b = v.getBoundingClientRect(), x = (e.clientX - b.left) / b.width * W, s = 90 * Math.exp(Math.max(0, Math.min(1, (x - 30) / (W - 34))) * Math.log(1800 / 90)); holdP = Math.min(hi, Math.max(lo, Math.round(pw(s) / 5) * 5)); $("mxHoldP").value = holdP; say(); };
-      v.onpointerdown = e => { down = true; pick(e); }; v.onpointermove = e => { if (down || e.pointerType === "mouse") pick(e); }; v.onpointerup = v.onpointercancel = v.onpointerleave = () => { down = false; }; }
     $("mxHoldP").oninput = e => { holdP = +e.target.value; say(); }; say();
   }
 
   function mat(O) {
     const t = O.today.date, r = calc.mat(O.acts, WK.monday, t); if (!r) return put("mxMat", none("Тренувань БЖЖ у записах ще немає."));
+    const W = wid("mxMat"), H = 150, n = Math.max(1, r.pts.length - 1), top = r.next * 1.04, X = i => i / n * (W - 40), Y = v => H - v / top * (H - 14), line = r.pts.map((p, i) => (i ? "L" : "M") + X(i).toFixed(1) + " " + Y(p[1]).toFixed(1)).join("");
+    let g = ""; const st = r.next > 400 ? 200 : 100; for (let v = st; v < r.next; v += st) g += `<path d="M0 ${Y(v)}H${W - 34}" stroke="var(--line)"/><text x="${W}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`;
     put("mxMat", `<p class="mx-big"><b>${fx(r.total)} ${pl(Math.round(r.total), "година", "години", "годин")}</b> на килимі.${r.date ? ` За теперішнього темпу ${r.next} буде <b>${dG(r.date)}${r.date.slice(0, 4) !== t.slice(0, 4) ? ` ${r.date.slice(0, 4)}` : ""}</b>.` : ""}</p>
-      <div class="chart short"><canvas id="mxMat_c" aria-label="Накопичені години БЖЖ"></canvas></div>
+      <svg viewBox="0 0 ${W} ${H + 20}" role="img" aria-label="Накопичені години БЖЖ: ${fx(r.total)}">${g}<path d="M0 ${Y(r.next)}H${W - 34}" stroke="var(--accent-3)" stroke-dasharray="4 5"/><text x="${W}" y="${Y(r.next) + 4}" text-anchor="end">${r.next}</text><path d="${line}L${X(n)} ${H}L0 ${H}Z" fill="var(--accent-3)" opacity=".14"/><path d="${line}" fill="none" stroke="var(--accent-3)" stroke-width="2.5" stroke-linejoin="round"/><circle cx="${X(n)}" cy="${Y(r.total)}" r="4.5" fill="var(--accent-3)"/><text x="0" y="${H + 16}">${dS(r.from)}.${r.from.slice(0, 4)}</text><text x="${X(n)}" y="${H + 16}" text-anchor="end">сьогодні</text></svg>
       <div class="mx-chips"><span><b>${r.n}</b><small>${pl(r.n, "тренування", "тренування", "тренувань")}</small></span><span><b>${fx(r.pace, 1)}</b> год<small>на тиждень, 12 тижнів</small></span><span><b>${fx(r.total / r.n * 60)}</b> хв<small>середнє тренування</small></span></div>
       <p class="note">Рахуються лише записані тренування, з ${dG(r.from)} ${r.from.slice(0, 4)}. Усе, що було до того, сюди не входить.</p>`);
-    window.CH?.draw("mxMat_c", () => ({ dates: r.pts.map(p => p[0]), data: { labels: r.pts.map(p => dS(p[0])), datasets: [ser("Накопичено, год", r.pts.map(p => rnd(p[1])), "--accent-3", { fill: "origin", backgroundColor: css("--accent-3") + "22" }), { type: "bar", label: "За тиждень, год", data: r.pts.map((p, i) => rnd(p[1] - (i ? r.pts[i - 1][1] : 0))), backgroundColor: css("--z2"), yAxisID: "w" }] }, options: { scales: { x: { grid: { display: false } }, y: { min: 0, title: { display: true, text: "разом, год" } }, w: { position: "right", min: 0, grid: { display: false }, title: { display: true, text: "за тиждень, год" } } } } }), { title: "Шлях на килимі" });
   }
 
   // «Що видно з даних»: спершу те, що потребує уваги; решта — за кнопкою
@@ -217,14 +209,11 @@ window.MX = (() => {
     if (!window.OV?.ready || !$("insights").children.length) return setTimeout(f, 80);
     // помилка в одній картці не зупиняє інші
     for (const g of [insights, peak, cmp, year, cv, inf, dow, rec, top, hold, mat]) try { g(OV); } catch (e) { console.warn("metrics", g.name, e); }
-    PER.on.cv = () => cv(OV); perMount();
   }; f(); });
-  // карта року: на телефоні немає підказок при наведенні, тому день показуємо рядком під картою
-  document.addEventListener("click", e => { const r = e.target.closest?.("#mxYear rect"); if (!r) return; const b = $("mxYear"); let p = b.querySelector(".mx-say"); if (!p) { p = document.createElement("p"); p.className = "mx-say"; p.setAttribute("aria-live", "polite"); b.querySelector(".mx-year").after(p); } b.querySelector("rect.on")?.classList.remove("on"); r.classList.add("on"); p.textContent = r.querySelector("title")?.textContent || ""; });
   document.addEventListener("click", e => { const b = e.target.closest?.("[data-cut]"); if (b) { cut = +b.dataset.cut; peak(OV); document.querySelector(`[data-cut="${cut}"]`)?.focus(); } });
   document.addEventListener("change", e => { if (e.target.id !== "mxRace") return; race = e.target.value || null; try { race ? localStorage.setItem("td_race", race) : localStorage.removeItem("td_race"); } catch { } peak(OV); });
   let lw = 0;
-  addEventListener("resize", () => { if (!window.OV?.ready || innerWidth === lw) return; lw = innerWidth; hold(OV); });
-  addEventListener("v2:tab", () => { if (!window.OV?.ready) return; hold(OV); const e = $("mxYear")?.querySelector(".mx-year"); if (e) e.scrollLeft = e.scrollWidth; });
+  addEventListener("resize", () => { if (!window.OV?.ready || innerWidth === lw) return; lw = innerWidth; peak(OV); cv(OV); mat(OV); hold(OV); });
+  addEventListener("v2:tab", () => { if (!window.OV?.ready) return; peak(OV); cv(OV); mat(OV); hold(OV); const e = $("mxYear")?.querySelector(".mx-year"); if (e) e.scrollLeft = e.scrollWidth; });
   return { calc };
 })();
