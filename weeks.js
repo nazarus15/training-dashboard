@@ -4,9 +4,8 @@
 // Зберігається у відкритій частині settings.json (weekAlt: { anchor: понеділок, type: "bike" | "gym" }).
 // Показується в Календарі, Планері й на Огляді. Окремий файл: щоб прибрати — видалити його і рядки <script>.
 window.WA = (() => {
-  // свої назви тижнів — у профілі (weekAlt.a / weekAlt.b: [повна, коротка, що робиш]); з ними підказка про станок не показується
-  const NAMES = { bike: PROF.weekAlt.a || ["Тиждень станка", "станок", "велосипед 2–3 рази"], gym: PROF.weekAlt.b || ["Тиждень залу", "зал", "силові 2 рази"] };
-  const cfg = () => { if (!PROF.weekAlt.on) return null; try { return JSON.parse(localStorage.getItem("td_settings_cache") || "null")?.weekAlt || null; } catch { return null; } };
+  const NAMES = { bike: ["Тиждень станка", "станок", "велосипед 2–3 рази"], gym: ["Тиждень залу", "зал", "силові 2 рази"] };
+  const cfg = () => { try { return JSON.parse(localStorage.getItem("td_settings_cache") || "null")?.weekAlt || null; } catch { return null; } };
   // тип тижня для дати: «bike» / «gym» / null (не налаштовано)
   function type(date) {
     const c = cfg(); if (!c?.anchor || !c.type) return null;
@@ -17,7 +16,6 @@ window.WA = (() => {
   // підказка для Планера: чи вид тренування пасує до тижня
   function hint(date, sport) {
     const t = type(date); if (!t) return "";
-    if (PROF.weekAlt.a) return `${NAMES[t][0]}${NAMES[t][2] ? ` (${NAMES[t][2]})` : ""}.`;
     if (t === "gym" && sport === "bike") return `${NAMES.gym[0]}: станок у цей тиждень у друга.`;
     if (t === "bike" && sport === "strength") return `${NAMES.bike[0]}: за планом цей тиждень — велосипед 2–3 рази, силові — наступного.`;
     return `${NAMES[t][0]} (${NAMES[t][2]}).`;
@@ -32,7 +30,7 @@ window.WA = (() => {
     return val;
   }
   // свіжі налаштування з GitHub (могли змінити на іншому пристрої)
-  fetch(`https://raw.githubusercontent.com/${PROF.repo}/journal/settings.json?t=${Date.now()}`, { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(s => {
+  fetch(`https://raw.githubusercontent.com/nazarus15/training-dashboard/journal/settings.json?t=${Date.now()}`, { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(s => {
     let c = null; try { c = JSON.parse(localStorage.getItem("td_settings_cache") || "null"); } catch { }
     if (s && (!c?.updatedAt || (s.updatedAt || "") >= c.updatedAt) && JSON.stringify(s.weekAlt || null) !== JSON.stringify(c?.weekAlt || null)) { try { localStorage.setItem("td_settings_cache", JSON.stringify(s)); } catch { } dispatchEvent(new Event("wa:change")); }
   }).catch(() => { });
