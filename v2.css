@@ -292,7 +292,7 @@ html:not([data-design="2"]) header.site .dsw{margin-block:-6px}
 
 /* ---------- темні картки зі світінням, цифри з крапок, курсив поруч із заголовком ---------- */
 html[data-design="2"]:not([data-theme="dark"]){--bg:#e9e7ee;--panel:#fcfaf8}
-html[data-design="2"]:not([data-theme="dark"]) body{background:linear-gradient(180deg,#e3e2ec,#edebf0 520px,#efecec) no-repeat var(--bg)}
+html[data-design="2"]:not([data-theme="dark"]) body{min-height:100dvh;background:linear-gradient(180deg,#e3e2ec,#edebf0 520px,#efecec) no-repeat var(--bg)}
 [data-design="2"] :is(h1,h2) em,[data-design="2"] header.top .eyebrow.it{font-family:var(--f-it);font-style:italic;font-weight:400;letter-spacing:-.01em;color:var(--muted);font-variant-numeric:lining-nums}
 .v2a{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:stretch}
 .v2l,.v2r{display:flex;flex-direction:column;gap:16px;min-width:0}

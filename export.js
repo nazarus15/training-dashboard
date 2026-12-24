@@ -1,14 +1,13 @@
 "use strict";
 // Експорт стану й аналітики в текст для ШІ, правила формату силових для промпту і імпорт відповіді ШІ.
 window.WKX = (() => {
-  const DEFAULT_CONTEXT = `Атлет: Назар, 24 роки, чоловік, Львів.
-Спорт: БЖЖ (фіолетовий пояс) — основний; велосипед на станку Wahoo KICKR CORE (Scott Foil); силові вдома.
-Мета: форма як під велогонку, сила й витривалість для БЖЖ.
-Інвентар удома: турнік, одна штанга з млинцями (міняти вагу незручно — групуй вправи з однією вагою), жимова лавка, гирі. Пояса для обтяження немає.
-Ритм: тижні чергуються — тиждень зі станком (вело 2–3 рази, силове 1 раз) і тиждень залу (силове 2 рази). БЖЖ — пн, ср, пт увечері.
-Без тренувань на вулиці.`;
+  // типовий контекст — із site.config.js; свій текст задається в Налаштуваннях і зберігається зашифрованим
+  const DEFAULT_CONTEXT = PROF.aiContext || `Види спорту: ${PROF.sports.map(k => PROF.ALL[k].name).join(", ")}.
+Мета: (напиши в Налаштуваннях, до чого готуєшся).
+Інвентар: (що є вдома чи в залі).
+Обмеження: (скільки днів на тиждень, травми, чого уникати).`;
 
-  const RULES = ctx => `Ти — тренер, який складає силові тренування для сайту «Форма Назара». Сайт сам будує інтерфейс і журнал із тексту, тому відповідай СТРОГО у форматі нижче, без пояснень усередині блоків.
+  const RULES = ctx => `Ти — тренер, який складає силові тренування для сайту «${PROF.name}». Сайт сам будує інтерфейс і журнал із тексту, тому відповідай СТРОГО у форматі нижче, без пояснень усередині блоків.
 
 ФОРМАТ ВІДПОВІДІ
 Кожне тренування — окремий блок:
@@ -75,8 +74,8 @@ C
   const f = (v, n = 0) => v == null || isNaN(v) ? "—" : (+v).toFixed(n).replace(".", ",");
   const hm = s => { if (!s) return "—"; const m = Math.round(s / 60); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`; };
   const rows = o => o ? o.rows.map(r => Object.fromEntries(o.cols.map((c, i) => [c, r[i]]))) : [];
-  const isBjj = a => a.type === "BJJ" || /mixed martial|бжж|bjj|jiu/i.test(a.name || "");
-  const sportOf = a => /Ride$|Cyclocross/.test(a.type || "") ? "Вело" : isBjj(a) ? "БЖЖ" : a.type === "Strength" || a.type === "WeightTraining" || /strength|силов/i.test(a.name || "") ? "Силове" : a.type || "Інше";
+  const isBjj = a => a.type === "BJJ" || PROF.isMat(a);
+  const sportOf = a => /Ride$|Cyclocross/.test(a.type || "") ? "Вело" : isBjj(a) ? PROF.ALL.bjj.name : a.type === "Strength" || a.type === "WeightTraining" || /strength|силов/i.test(a.name || "") ? "Силове" : a.type || "Інше";
 
   function build({ W, A, P, G, JL, PD, EV, days, ctx, withRules }) {
     const t = WK.today(), from = WK.addDays(t, -days + 1);

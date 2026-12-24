@@ -50,10 +50,11 @@ window.HW = (() => {
     const R = evaluate(); if (!R) return;
     const card = document.getElementById("hwCard"), ban = document.getElementById("hwBanner");
     const L = { ok: ["Усе в нормі", "good"], watch: ["Один показник поза нормою", "warn"], warn: ["Кілька показників поза нормою", "warn"], bad: ["Схоже на початок хвороби або перевтому", "bad"] }[R.level];
+    if (R.level === "ok" && R.rows.every(r => r.st === "nd")) L.splice(0, 2, "Замало даних для норми: потрібно від 5 ночей", "warn");
     if (card) card.innerHTML = `<h3>Ранні сигнали</h3>
       <p class="note">Минула ніч проти твоєї норми: пульс спокою і HRV — 30 днів, дихання, SpO₂ і стрес уві сні — попередні ночі, температура — відхилення від норми за Garmin. Два і більше сигнали разом часто з'являються за 1–2 дні до симптомів застуди або на тлі перевтоми.</p>
       <p class="hw-sum hw-${L[1]}"><b>${L[0]}.</b>${R.rhrTwo ? " Пульс спокою вище норми другий день поспіль." : ""}</p>
-      <table class="hw-tbl"><thead><tr><th>Показник</th><th class="r">Минула ніч</th><th class="r">Норма</th><th>Стан</th></tr></thead><tbody>${R.rows.map(r => `<tr><td>${r.name}</td><td class="r num">${r.dev ? (r.cur > 0 ? "+" : "") : ""}${fx(r.cur, r.digits)} ${r.unit}</td><td class="r num">${r.dev ? "0" : fx(r.norm, r.digits)} ${r.norm != null ? r.unit : ""}</td><td><span class="hw-dot hw-${r.st}"></span>${r.note}</td></tr>`).join("")}</tbody></table>`;
+      <table class="hw-tbl"><thead><tr><th>Показник</th><th class="r">Минула ніч</th><th class="r">Норма</th><th>Стан</th></tr></thead><tbody>${R.rows.filter(r => !window.OV?.G?.derived || r.cur != null).map(r => `<tr><td>${r.name}</td><td class="r num">${r.dev ? (r.cur > 0 ? "+" : "") : ""}${fx(r.cur, r.digits)} ${r.unit}</td><td class="r num">${r.dev ? "0" : fx(r.norm, r.digits)} ${r.norm != null ? r.unit : ""}</td><td><span class="hw-dot hw-${r.st}"></span>${r.note}</td></tr>`).join("")}</tbody></table>`;
     if (ban) {
       ban.hidden = R.level === "ok" || R.level === "watch";
       if (!ban.hidden) ban.innerHTML = `<b>${L[0]}.</b> ${R.flagged.map(r => `${r.name.toLowerCase()} ${r.note}`).join("; ")}.${R.level === "bad" ? " Сьогодні краще легкий день або відпочинок, більше сну і рідини; якщо з'являться симптоми — без інтенсивних тренувань." : " Якщо план важкий — зменш інтенсивність і подивись завтрашні цифри."} <a href="#hwCard">Деталі</a>`;

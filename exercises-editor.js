@@ -105,7 +105,7 @@
     });
   }
   // свіжий словник з GitHub (могли змінити на іншому пристрої): оновлює кеш, діє з наступного відкриття
-  fetch(`https://raw.githubusercontent.com/nazarus15/training-dashboard/journal/settings.json?t=${Date.now()}`, { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(s => {
+  fetch(`https://raw.githubusercontent.com/${PROF.repo}/journal/settings.json?t=${Date.now()}`, { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(s => {
     const c = cacheGet();
     if (s && (!c.updatedAt || (s.updatedAt || "") >= c.updatedAt) && JSON.stringify(s.exercises || null) !== JSON.stringify(c.exercises || null)) { cacheSet({ ...c, ...s }); EX.reload(s.exercises || null); render(); }
   }).catch(() => { });

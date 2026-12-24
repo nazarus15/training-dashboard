@@ -14,8 +14,12 @@
 | `records.html`, `bjj.js`, `weight.js`, `forecast.js`, `ftp-check.js`, `health-watch.js` | Рекорди, БЖЖ, вага, прогноз, перевірка FTP, сигнали здоров'я |
 | `settings.html`, `auth.js`, `datax.js`, `export.js` | Налаштування, вхід і розшифрування, експорт тексту для ШІ |
 | `design.js`, `v2.css`, `v2.js`, `metrics.js`, `fonts/` | Новий дизайн (друга версія) і його показники; стилі лише під `html[data-design="2"]`, класичний вигляд не чіпати |
+| `site.config.js`, `profile.js` | Профіль: чий сайт, види спорту, пояс, слоти. Нові сторінки беруть назву, репозиторій і види лише з `PROF` |
+| `mode.js`, `demo.js`, `layer.js` | Демо й локальний режим; шар даних (імпорт, злиття, дорахунок) |
+| `connect.html`, `connect.js`, `files.js`, `start.html`, `start.js`, `endurance.js` | Підключення й імпорт файлів, майстер нового сайту, біг і плавання |
 | `sw.js` | Service worker: офлайн-копія, черги записів |
 | `scripts/fetch.py` | Збір даних intervals.icu + Garmin Personal API, шифрування |
+| `scripts/siteconf.py`, `scripts/sources.py`, `scripts/connect.py` | Профіль для Python; Strava, Oura, WHOOP, Polar, Withings, Hevy, таблиця; завершення входу (`connect.yml`) |
 | `scripts/gate.py` | Рішення, чи запускати збір у слоті (23:00 / 10:00 / повтор 12:00) |
 | `scripts/ics.py`, `scripts/plan_events.py` | Календар-підписка `data/calendar.ics`, події плану |
 | `scripts/apps_script.gs` | Apps Script: точний запуск workflow і синхронізація Google Calendar |

@@ -3,7 +3,7 @@
 // цього репозиторію: пишуться через GitHub API особистим токеном, читаються з raw.githubusercontent.com.
 // Спершу все лягає в localStorage, тому без інтернету чи токена нічого не губиться.
 
-const REPO = "nazarus15/training-dashboard", BRANCH = "journal", FILE = "logs.json";
+const REPO = PROF.repo, BRANCH = "journal", FILE = "logs.json";
 const RAW = `https://raw.githubusercontent.com/${REPO}/${BRANCH}/${FILE}`;
 const API = `https://api.github.com/repos/${REPO}/contents/${FILE}`;
 const LS = { token: "td_gh_token", pending: "td_pending_logs", cache: "td_logs_cache", last: "td_last_sync" };
@@ -18,7 +18,7 @@ const todayISO = (() => { const d = new Date(); return new Date(d.getTime() - d.
 const dObj = s => new Date(s + "T12:00:00");
 const fmtDay = s => { const d = dObj(s); return `${d.getDate()} ${MON[d.getMonth()]}`; };
 const GROUP_COLOR = { W: "--plate-w", A: "--plate-a", B: "--plate-b", C: "--plate-c" };
-const KIND = { strength: ["Сила", "--accent"], bike: ["Вело", "--plate-b"], bjj: ["БЖЖ", "--plate-a"], run: ["Біг", "--plate-w"], other: ["Інше", "--grey"], rest: ["Відпочинок", "--grey"] };
+const KIND = { strength: ["Сила", "--accent"], bike: ["Вело", "--plate-b"], bjj: [PROF.ALL.bjj.short, "--plate-a"], run: ["Біг", "--plate-w"], swim: ["Плавання", "--plate-w"], other: ["Інше", "--grey"], rest: ["Відпочинок", "--grey"] };
 const UNIT = { weight: "кг", kb: "кг", bw: "+кг", time: "" };
 const REPS_UNIT = { time: "с" };
 
@@ -84,7 +84,7 @@ function renderSync() {
   const howto = `<ol>
     <li>Відкрий <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com → Fine-grained token</a>.</li>
     <li>Назва «Силовий журнал», термін — 1 рік.</li>
-    <li>Repository access → Only select repositories → <b>training-dashboard</b>.</li>
+    <li>Repository access → Only select repositories → <b>${PROF.repo.split("/")[1]}</b>.</li>
     <li>Permissions → Repository permissions → <b>Contents: Read and write</b>.</li>
     <li>Generate token, скопіюй і встав сюди. Токен зберігається лише в цьому браузері; на кожному новому пристрої вставляєш його один раз.</li></ol>
     <form id="tokForm"><label class="eyebrow" for="tokIn" hidden>Токен GitHub</label><input id="tokIn" type="password" autocomplete="off" placeholder="github_pat_…" aria-label="Токен GitHub"><button class="btn" type="submit">Підключити</button></form>`;
@@ -103,7 +103,7 @@ document.addEventListener("submit", async e => {
     const w = await WK.checkWrite(v);
     if (w === "readonly") { token = null; setSync("error", "Токен лише читає. На GitHub відредагуй його: Repository permissions → Contents: Read and write, потім встав ще раз."); return; }
     lsSet(LS.token, v); setSync("ok"); queuePush(0); const remote = await loadRemote(); if (remote) mergeRemote(remote); render(); }
-  catch (err) { token = null; setSync("error", err.status === 401 ? "Токен невірний." : err.status === 403 || err.status === 404 ? "Токен не має доступу до training-dashboard. Перевір Repository access і Contents: Read and write." : "Не вдалося перевірити токен: немає зв'язку."); }
+  catch (err) { token = null; setSync("error", err.status === 401 ? "Токен невірний." : err.status === 403 || err.status === 404 ? "Токен не має доступу до репозиторію сайту. Перевір Repository access і Contents: Read and write." : "Не вдалося перевірити токен: немає зв'язку."); }
 });
 document.addEventListener("click", e => {
   if (e.target.id === "syncNow") push();

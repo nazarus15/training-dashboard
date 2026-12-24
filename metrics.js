@@ -40,7 +40,7 @@ window.MX = (() => {
     // відхилення нічної HRV від середнього 30 попередніх ночей, %, за тим, що було вдень
     influence(wr, acts) {
       const sp = {}; acts.forEach(a => (sp[a.day] ??= new Set()).add(a.sport));
-      const g = { bjj: [], bike: [], str: [], rest: [], long: [], short: [] };
+      const g = { bjj: [], bike: [], run: [], swim: [], str: [], rest: [], long: [], short: [] };
       wr.forEach((r, i) => {
         if (!r.hrv) return;
         const b = wr.slice(Math.max(0, i - 30), i).map(x => x.hrv).filter(Boolean); if (b.length < 14) return;
@@ -53,7 +53,7 @@ window.MX = (() => {
     period(wr, acts, to, n = 28) {
       const from = add(to, -n + 1), W = wr.filter(r => r.date >= from && r.date <= to), A = acts.filter(a => a.day >= from && a.day <= to), c = s => A.filter(a => a.sport === s).length;
       const m = k => { const v = W.map(r => r[k]).filter(x => x != null && x > 0); return v.length >= n / 3 ? mean(v) : null; };
-      return { hours: A.reduce((s, a) => s + (a.moving || 0), 0) / 3600, load: A.reduce((s, a) => s + (a.load || 0), 0), bjj: c("bjj"), bike: c("bike"), str: c("str"), sleep: m("sleepSecs") && m("sleepSecs") / 3600, hrv: m("hrv"), rhr: m("rhr") };
+      return { hours: A.reduce((s, a) => s + (a.moving || 0), 0) / 3600, load: A.reduce((s, a) => s + (a.load || 0), 0), bjj: c("bjj"), bike: c("bike"), run: c("run"), swim: c("swim"), str: c("str"), sleep: m("sleepSecs") && m("sleepSecs") / 3600, hrv: m("hrv"), rhr: m("rhr") };
     },
     // серія тижнів поспіль із min+ тренуваннями; незавершений поточний тиждень серію не рве
     streak(days, monday, today, min = 3) {
@@ -115,9 +115,10 @@ window.MX = (() => {
     put("mxPeak", `<p class="mx-big">${say}</p><div class="mx-ctl"><label>Зменшити навантаження на <span class="per" role="group" aria-label="Зменшення навантаження">${CUTS.map(([v, n]) => `<button type="button" data-cut="${v}" aria-pressed="${v === cut}">${n}</button>`).join("")}</span></label><label>Дата гонки, якщо є <input type="date" id="mxRace" min="${add(t, 1)}" value="${race || ""}"></label></div>${svg}<div class="mx-leg"><span><i style="--c:var(--accent-2)"></i>Форма (TSB)</span><span><i style="--c:var(--accent)"></i>Фітнес (CTL), пунктир, своя шкала</span></div><p class="note">Модель: звичне навантаження за 4 тижні (${fx(base)} на день) мінус вибраний відсоток. Свіжою для гонки зазвичай вважають форму від +5 до +20. Модель не бачить сну, стресу і хвороб, тож це орієнтир.</p>`);
   }
 
+  const ALLON = k => !["bjj", "bike", "run", "swim", "str"].includes(k) || PROF.on(k);
   function cmp(O) {
     const t = O.today.date, a = calc.period(O.wr, O.acts, t), b = calc.period(O.wr, O.acts, add(t, -28));
-    const rows = [["Години тренувань", "hours", 1, " год"], ["Навантаження", "load", 0, ""], ["БЖЖ", "bjj", 0, ""], ["Велосипед", "bike", 0, ""], ["Сила", "str", 0, ""], ["Сон за ніч", "sleep", 1, " год", 1, .15], ["HRV уночі", "hrv", 0, " мс", 1, 1], ["Пульс спокою", "rhr", 1, "", -1, .5]];
+    const rows = [["Години тренувань", "hours", 1, " год"], ["Навантаження", "load", 0, ""], ["БЖЖ", "bjj", 0, ""], ["Велосипед", "bike", 0, ""], ["Біг", "run", 0, ""], ["Плавання", "swim", 0, ""], ["Сила", "str", 0, ""], ["Сон за ніч", "sleep", 1, " год", 1, .15], ["HRV уночі", "hrv", 0, " мс", 1, 1], ["Пульс спокою", "rhr", 1, "", -1, .5]].filter(r => ALLON(r[1]));
     put("mxCmp", `<table class="mx-tbl"><thead><tr><th class="l">Показник</th><th>Раніше</th><th>Зараз</th><th>Зміна</th></tr></thead><tbody>${rows.map(([n, k, d, u, dir, eps]) => { const x = a[k], y = b[k], df = x != null && y != null ? x - y : null; const c = !dir || df == null || Math.abs(df) < eps ? "var(--ink)" : df * dir > 0 ? "var(--good)" : "var(--bad)"; return `<tr><td class="l">${n}</td><td class="muted">${fx(y, d)}${y != null ? u : ""}</td><td><b>${fx(x, d)}</b>${x != null ? u : ""}</td><td class="d" style="color:${c}">${df == null ? "—" : sg(df, d)}</td></tr>`; }).join("")}</tbody></table>`);
   }
 
@@ -132,7 +133,7 @@ window.MX = (() => {
     }
     s += ["Пн", "", "Ср", "", "Пт", "", "Нд"].map((n, j) => n && `<text x="0" y="${28 + j * S}">${n}</text>`).join("");
     const A = O.acts.filter(a => a.day >= m0), n = k => A.filter(a => a.sport === k).length, h = A.reduce((x, a) => x + a.moving, 0) / 3600, z = calc.streak(O.acts.map(a => a.day), WK.monday, t), nd = Object.keys(by).length;
-    put("mxYear", `<p class="mx-big">${nd} ${pl(nd, "день", "дні", "днів")} з тренуваннями і ${fx(h)} ${pl(Math.round(h), "година", "години", "годин")} роботи.${z > 1 ? ` Серія: <b>${z} ${pl(z, "тиждень", "тижні", "тижнів")} поспіль</b> з трьома і більше тренуваннями.` : ""}</p><div class="mx-year" tabindex="0" aria-label="Рік тренувань, прокручується"><svg viewBox="0 0 ${28 + wk * S} 130" role="img" aria-label="Карта тренувань за рік">${s}</svg></div><div class="mx-leg">${["bjj", "bike", "str", "other", "rest"].filter(n).map(k => `<span><i style="--c:var(${SC[k]})"></i>${NAME[k]} <b>${n(k)}</b></span>`).join("")}<span>Насиченість: навантаження дня</span></div>`);
+    put("mxYear", `<p class="mx-big">${nd} ${pl(nd, "день", "дні", "днів")} з тренуваннями і ${fx(h)} ${pl(Math.round(h), "година", "години", "годин")} роботи.${z > 1 ? ` Серія: <b>${z} ${pl(z, "тиждень", "тижні", "тижнів")} поспіль</b> з трьома і більше тренуваннями.` : ""}</p><div class="mx-year" tabindex="0" aria-label="Рік тренувань, прокручується"><svg viewBox="0 0 ${28 + wk * S} 130" role="img" aria-label="Карта тренувань за рік">${s}</svg></div><div class="mx-leg">${["bjj", "bike", "run", "swim", "str", "other", "rest"].filter(n).map(k => `<span><i style="--c:var(${SC[k]})"></i>${NAME[k]} <b>${n(k)}</b></span>`).join("")}<span>Насиченість: навантаження дня</span></div>`);
     const e = $("mxYear").querySelector(".mx-year"); e.scrollLeft = e.scrollWidth;
   }
 
@@ -144,7 +145,7 @@ window.MX = (() => {
   }
 
   function inf(O) {
-    const g = calc.influence(O.wr, O.acts), R = [["Після БЖЖ", "bjj"], ["Після велосипеда", "bike"], ["Після силового", "str"], ["Після дня відпочинку", "rest"], ["Сон від 7,5 год", "long"], ["Сон до 6,5 год", "short"]];
+    const g = calc.influence(O.wr, O.acts), R = [["Після БЖЖ", "bjj"], ["Після велосипеда", "bike"], ["Після бігу", "run"], ["Після плавання", "swim"], ["Після силового", "str"], ["Після дня відпочинку", "rest"], ["Сон від 7,5 год", "long"], ["Сон до 6,5 год", "short"]].filter(r => ALLON(r[1]));
     const ok = R.filter(([, k]) => g[k].n >= 5); if (!ok.length) return put("mxInf", none("Замало ночей з HRV для порівняння."));
     const mx = Math.max(6, ...ok.map(([, k]) => Math.abs(g[k].d))), sure = x => x.se != null && Math.abs(x.d) > 2 * x.se;
     const s = ok.filter(([, k]) => sure(g[k])).sort((a, b) => Math.abs(g[b[1]].d) - Math.abs(g[a[1]].d))[0];

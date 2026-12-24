@@ -12,7 +12,10 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#eef1f4">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<script src="design.js?v=1798149231"></script>
+<script src="site.config.js?v=1798151127"></script>
+<script src="mode.js?v=1798151127"></script>
+<script src="profile.js?v=1798151127"></script>
+<script src="design.js?v=1798151127"></script>
 <title>Форма Назара</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -245,6 +248,7 @@ td .nm{font-family:var(--f-body)}
 .hw-tbl .r{text-align:right;white-space:nowrap}
 .hw-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:var(--grey)}
 .hw-dot.hw-ok{background:var(--good)} .hw-dot.hw-warn{background:var(--warn)} .hw-dot.hw-bad{background:var(--bad)}
+.hw-tbl td:last-child{white-space:normal}
 @media (max-width:560px){.hw-tbl th:nth-child(3),.hw-tbl td:nth-child(3){display:none}}
 
 /* прогноз за планом */
@@ -269,9 +273,10 @@ footer{font-size:12px;color:var(--muted);border-top:1px solid var(--line);paddin
 footer p{margin:0;max-width:90ch}
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
 </style>
-<link rel="stylesheet" href="workout.css?v=1798149231">
-<link rel="stylesheet" href="v2.css?v=1798149231">
-<script src="auth.js?v=1798149231"></script>
+<link rel="stylesheet" href="workout.css?v=1798151127">
+<link rel="stylesheet" href="v2.css?v=1798151127">
+<script src="layer.js?v=1798151127"></script>
+<script src="auth.js?v=1798151127"></script>
 </head>
 <body>
 
@@ -282,10 +287,10 @@ footer p{margin:0;max-width:90ch}
 <div class="wrap">
   <header class="top">
     <div>
-      <div class="eyebrow">Тренувальний стан · БЖЖ + велосипед + сила <span id="waNow"></span></div>
+      <div class="eyebrow">Тренувальний стан · <span id="sportsLine">БЖЖ + велосипед + сила</span> <span id="waNow"></span></div>
       <h1>Огляд</h1>
     </div>
-    <div class="meta"><span id="updated">Завантаження даних…</span><br>Дані: intervals.icu, Garmin Connect</div>
+    <div class="meta"><span id="updated">Завантаження даних…</span><br><span id="srcLine">Дані: intervals.icu, Garmin Connect</span></div>
   </header>
 
 
@@ -502,23 +507,23 @@ footer p{margin:0;max-width:90ch}
   </section>
 
   <footer>
-    <p>Дані оновлюються о 23:00 і 10:00 за Києвом (повтор о 12:00, якщо вранці ще не було сну) через GitHub Actions; точний час запуску дає Apps Script. intervals.icu і Garmin Connect — офіційні API за особистими ключами (Garmin Personal API). Якщо джерело недоступне, показуються останні вдалі дані і плашка з помилкою в Налаштуваннях.</p>
-    <p>БЖЖ — усе, що Garmin записує як «Mixed Martial Arts». Зони пульсу — з налаштувань intervals.icu (поріг і максимальний пульс).</p>
+    <p><span id="howLine">Дані оновлюються о 23:00 і 10:00 за Києвом (повтор о 12:00, якщо вранці ще не було сну) через GitHub Actions; точний час запуску дає Apps Script. intervals.icu і Garmin Connect — офіційні API за особистими ключами (Garmin Personal API).</span> Якщо джерело недоступне, показуються останні вдалі дані і плашка з помилкою в Налаштуваннях.</p>
+    <p><span data-sport="bjj" id="matLine">БЖЖ — усе, що Garmin записує як «Mixed Martial Arts». </span>Зони пульсу — з налаштувань intervals.icu (поріг і максимальний пульс).</p>
   </footer>
 </div>
 
-<script src="exercises.js?v=1798149231"></script>
-<script src="workout.js?v=1798149231"></script>
-<script src="weeks.js?v=1798149231"></script>
-<script src="app.js?v=1798149231"></script>
-<script src="v2.js?v=1798149231"></script>
-<script src="metrics.js?v=1798149231"></script>
-<script src="forecast.js?v=1798149231"></script>
-<script src="health-watch.js?v=1798149231"></script>
-<script src="ftp-check.js?v=1798149231"></script>
-<script src="bjj.js?v=1798149231"></script>
-<script src="weight.js?v=1798149231"></script>
-<script src="collapse.js?v=1798149231"></script>
-<script src="datax.js?v=1798149231"></script>
+<script src="exercises.js?v=1798151127"></script>
+<script src="workout.js?v=1798151127"></script>
+<script src="weeks.js?v=1798151127"></script>
+<script src="app.js?v=1798151127"></script>
+<script src="v2.js?v=1798151127"></script>
+<script src="metrics.js?v=1798151127"></script>
+<script src="forecast.js?v=1798151127"></script>
+<script src="health-watch.js?v=1798151127"></script>
+<script src="ftp-check.js?v=1798151127"></script>
+<script src="bjj.js?v=1798151127"></script>
+<script src="weight.js?v=1798151127"></script>
+<script src="collapse.js?v=1798151127"></script>
+<script src="datax.js?v=1798151127"></script>
 </body>
 </html>

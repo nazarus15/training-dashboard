@@ -1,4 +1,10 @@
 "use strict";
+// порожній сайт: даних ще немає — кажемо, що робити, а не показуємо десяток порожніх графіків
+function empty() {
+  document.querySelectorAll("[data-blk]:not(#strip),.hw-banner,#perGlobal").forEach(e => e.hidden = true); document.documentElement.classList.add("nodata");
+  $("updated").textContent = "Даних ще немає";
+  $("strip").outerHTML = `<div class="card" id="emptyCard"><h3>Додай перші дані</h3><p style="margin:0">Підключи сервіс (intervals.icu, Garmin, Strava, Oura, WHOOP, Polar, Withings, Hevy) або завантаж файли з годинника. Графіки з'являться самі.</p><p style="margin:0;display:flex;gap:10px;flex-wrap:wrap"><a class="btn-link" href="connect.html">Підключити дані</a><a class="btn-link ghost" href="./?demo=1">Подивитись демо</a></p></div>`;
+}
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const $ = id => document.getElementById(id);
 const fmtDur = s => { if (s == null) return "—"; const h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60); return h ? `${h}:${String(m).padStart(2, "0")}` : `${m} хв`; };
@@ -15,7 +21,7 @@ const load = name => AUTH.load(name);
 
 AUTH.ready.then(() => Promise.all(["wellness", "activities", "power", "garmin", "status"].map(load)).then(([W, A, P, G, S]) => {
   renderStatus(S);
-  if (!W || !A) { $("strip").innerHTML = `<div class="tile">Не вдалося завантажити дані intervals.icu.</div>`; return; }
+  if (!W || !A) return empty();
   run(W, A, P || {}, G || {});
 }));
 
@@ -23,19 +29,39 @@ AUTH.ready.then(() => Promise.all(["wellness", "activities", "power", "garmin", 
 function renderWeekAlt() { const el = $("waNow"); if (el && window.WA) el.innerHTML = WA.type(WK.today()) ? "· " + WA.pill(WK.today()) : ""; }
 renderWeekAlt(); addEventListener("wa:change", renderWeekAlt);
 function renderStatus(S) {
+  // перелік видів і джерел у шапці: за профілем і статусом збору
+  if ([...PROF.sports].sort().join() !== "bike,bjj,str") $("sportsLine").textContent = PROF.order.filter(k => k !== "other" && k !== "rest").map((k, i) => { const n = PROF.ALL[k].name; return i && k !== "bjj" ? n.toLowerCase() : n; }).join(" + ");
+  // підпис унизу — для профілю, відмінного від site.config.js власника
+  const sl = PROF.slots, stock = S?.intervals?.ok != null && S?.garmin?.ok != null && PROF.tz === "Europe/Kyiv" && `${sl.evening} ${sl.morning} ${sl.retry}` === "23 10 12";
+  if (S && (window.MODE?.kind || !stock)) $("howLine").textContent = window.MODE?.kind ? (MODE.kind === "demo" ? "Це демо: дані вигадані, зміни зникнуть після закриття вкладки." : "Дані беруться з файлів, які ти додав на цьому пристрої.") : `Дані оновлюються о ${sl.evening}:00 і ${sl.morning}:00 (${PROF.tz}), повтор о ${sl.retry}:00, якщо вранці ще не було сну.`;
+  if (!/mixed martial/.test(PROF.mat.match || "")) $("matLine").textContent = "";
+  const src = [S?.intervals?.ok != null && "intervals.icu", S?.garmin?.ok != null && "Garmin Connect", ...Object.values(S?.sources || {}).filter(x => x.ok != null).map(x => x.name)].filter(Boolean);
+  if (window.MODE?.kind) $("srcLine").textContent = MODE.kind === "demo" ? "Дані: вигадані" : "Дані: файли на цьому пристрої"; else if (S) $("srcLine").textContent = src.length ? "Дані: " + src.join(", ") : "Джерела ще не підключено";
   if (S?.generatedAt) $("updated").textContent = `Оновлено: ${new Date(S.generatedAt).toLocaleString("uk-UA", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`;
 }
 
+// Картки, яким джерела цього користувача не дають даних (немає Garmin або вимірювача потужності), не показуються порожніми.
+const NODATA = new Set();
+function markNoData(G, P, acts) {
+  const off = (c, ids) => c && ids.forEach(x => NODATA.add("c:" + x)), sw = G.sleepWeek || [], dl = G.daily || [];
+  if (G.derived) {
+    off(true, ["ціна-тренувань-за-даними-браслета", "intervals-проти-garmin"]);
+    off(!G.loadBalance28, ["баланс-навантаження-за-4-тижні"]); off(!G.hrvNight, ["hrv-протягом-минулої-ночі"]); off(!G.sleepNight?.needActual, ["потреба-сну-і-режим"]);
+    off(!dl.some(r => r[3] != null || r[2] != null), ["body-battery-і-стрес-за-4-тижні"]); off(!sw.some(r => r[3] != null), ["фази-сну-за-останні-7-ночей"]); off(!sw.some(r => r[7] != null || r[8] != null), ["нічні-показники-дихання-і-spo"]);
+  }
+  off(!P.curve?.length, ["близькість-до-рекордів", "скільки-втримаєш", "крива-потужності-за-42-дні", "моделі-ftp", "перевірка-ftp"]); off(!P.curve?.length && !P.rankGroup, ["перцентиль-у-intervals-icu"]);
+  off(!P.curve?.length && !acts.some(a => a.np), ["аеробна-ефективність-заїздів-зі-станка"]);
+}
 // ---------- конструктор огляду: приховані блоки з Налаштувань ----------
 function applyLayout(s) {
   const hidden = new Set(s?.overview?.hidden || []);
-  document.querySelectorAll("[data-blk]").forEach(el => { el.hidden = hidden.has(el.dataset.blk); });
+  document.querySelectorAll("[data-blk]").forEach(el => { el.hidden = hidden.has(el.dataset.blk) || PROF.blkOff(el.dataset.blk) || NODATA.has(el.dataset.blk); });
   document.querySelectorAll("section[data-blk]").forEach(sec => { const cards = sec.querySelectorAll(".card[data-blk]"); if (cards.length && [...cards].every(c => c.hidden)) sec.hidden = true; });
-  document.querySelectorAll("#strip .tile[data-tile]").forEach(el => { el.hidden = hidden.has("t:" + el.dataset.tile); });
+  document.querySelectorAll("#strip .tile[data-tile]").forEach(el => { el.hidden = hidden.has("t:" + el.dataset.tile) || PROF.blkOff("t:" + el.dataset.tile); });
   if (typeof fillStrip === "function") fillStrip();
 }
 try { applyLayout(JSON.parse(localStorage.getItem("td_settings_cache") || "null")); } catch { }
-fetch(`https://raw.githubusercontent.com/nazarus15/training-dashboard/journal/settings.json?t=${Date.now()}`, { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(s => { let c = null; try { c = JSON.parse(localStorage.getItem("td_settings_cache") || "null"); } catch { } if (s && (!c?.updatedAt || (s.updatedAt || "") >= c.updatedAt)) { try { localStorage.setItem("td_settings_cache", JSON.stringify(s)); } catch { } applyLayout(s); } }).catch(() => { });
+fetch(`https://raw.githubusercontent.com/${PROF.repo}/journal/settings.json?t=${Date.now()}`, { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(s => { let c = null; try { c = JSON.parse(localStorage.getItem("td_settings_cache") || "null"); } catch { } if (s && (!c?.updatedAt || (s.updatedAt || "") >= c.updatedAt)) { try { localStorage.setItem("td_settings_cache", JSON.stringify(s)); } catch { } applyLayout(s); } }).catch(() => { });
 
 // сітка показників без «дірок»: останній плитка в неповному ряду розтягується до кінця ряду
 function fillStrip() {
@@ -96,16 +122,9 @@ function run(W, A, P, G) {
   (G.activities || []).filter(g => /strength|fitness_equipment|hiit/i.test(g.type || "")).forEach(g => {
     if (!acts.some(a => Math.abs(tmin(a.date) - tmin(g.start)) < 6)) acts.push({ date: g.start, type: "Strength", name: g.name || "Силове", moving: g.durS, kcal: g.kcal, avgHr: g.avgHr, maxHr: g.maxHr, load: null, device: "Garmin" });
   });
-  const isMMA = a => /mixed martial|бжж|bjj|jiu/i.test(a.name || "");
-  const sportOf = a => {
-    if (/Ride$|Cyclocross/.test(a.type || "")) return "bike";
-    if (a.type === "BJJ") return "bjj";
-    if (isMMA(a)) return "bjj"; // Garmin записує БЖЖ як «Mixed Martial Arts» — усе це БЖЖ
-    if (a.type === "Strength" || a.type === "WeightTraining" || /strength|силов/i.test(a.name || "")) return "str";
-    if (/Hike|SUP|StandUpPaddling|Swim|Kayak|Rowing|Ski/.test(a.type || "")) return "rest";
-    return "other";
-  };
-  const SPORTS = { bike: ["Велосипед", "--z2"], bjj: ["БЖЖ", "--accent-3"], str: ["Сила", "--accent-2"], other: ["Інше", "--z1"], rest: ["Похід / SUP", "--z3"] };
+  // вид спорту і перелік видів — з профілю (profile.js): вимкнені збираються в «Інше»
+  const sportOf = PROF.sportOf;
+  const SPORTS = Object.fromEntries(PROF.order.map(k => [k, [PROF.ALL[k].name, PROF.ALL[k].color]]));
   acts.forEach(a => { a.sport = sportOf(a); a.day = a.date.slice(0, 10); });
   acts.sort((a, b) => a.date < b.date ? -1 : 1);
 
@@ -124,9 +143,13 @@ function run(W, A, P, G) {
   const loadByDay = {}; acts.forEach(a => { if (a.load) loadByDay[a.day] = (loadByDay[a.day] || 0) + a.load; });
   // для модулів поверх Огляду (forecast.js, health-watch.js тощо): дані вже розібрані
   window.OV = { wr, acts, today, loadByDay, SPORTS, P, G };
+  markNoData(G, P, acts);
+  // дані з файлів застаріли: кажемо про це прямо
+  const lastDay = [acts.at(-1)?.day, [...wr].reverse().find(r => r.hrv || r.rhr || r.sleepSecs || r.weight || r.steps)?.date].filter(Boolean).sort().at(-1);
+  if (G.derived && lastDay && lastDay < WK.addDays(WK.today(), -7)) $("strip").insertAdjacentHTML("beforebegin", `<div class="card" id="staleCard"><p style="margin:0">Останні дані — за ${dShort(lastDay)}${lastDay.slice(0, 4) !== WK.today().slice(0, 4) ? "." + lastDay.slice(0, 4) : ""}. <a href="connect.html">Додати свіжіші</a></p></div>`);
   const mondayOf = d => { const dt = new Date(d + "T12:00:00"); const wd = (dt.getDay() + 6) % 7; dt.setDate(dt.getDate() - wd); return dt.toISOString().slice(0, 10); };
   // тижні від since до поточного, навіть без тренувань (пропуски видно нулем)
-  const blankW = () => ({ bike: 0, bjj: 0, str: 0, other: 0, rest: 0, secs: 0 });
+  const blankW = () => Object.fromEntries([...PROF.order, "secs"].map(k => [k, 0]));
   function weeksFrom(since) {
     const weeks = {};
     acts.forEach(a => { const w = mondayOf(a.day); if (w < mondayOf(since)) return; weeks[w] ??= blankW(); weeks[w][a.sport] += a.load || 0; weeks[w].secs += a.moving || 0; });
@@ -248,7 +271,10 @@ function run(W, A, P, G) {
   else if (pRides.length) ins.push(["--grey", "Аеробна стійкість", "Серед останніх заїздів немає рівних аеробних від 45 хв, тому decoupling не рахується: в інтервальних він не показовий."]);
   if (P.models?.length && ftp) { const fs = P.models.map(m => m[1]).filter(Boolean); const lo = Math.min(...fs), hi = Math.max(...fs); const c20 = P.curve?.find(c => c[0] === 1200)?.[1]; ins.push([ftp > hi * 1.03 ? "--warn" : "--accent", "FTP проти моделей", `Встановлено <b>${ftp} Вт</b>. Моделі intervals.icu за кривою 42 днів: <b>${lo}–${hi} Вт</b>${c20 ? `, найкращі 20 хв за 42 дні <b>${c20} Вт</b> (×0,95 = ${Math.round(c20 * .95)})` : ""}. Без максимальних зусиль ці оцінки занижені — порівняння з останнім тестом у картці «Перевірка FTP».`]); }
   if (Z.lthr && Z.maxHr) { const pct = Math.round(Z.lthr / Z.maxHr * 100); ins.push([pct > 93 ? "--warn" : "--good", "Зони пульсу", `Макс. пульс у налаштуваннях <b>${Z.maxHr}</b>, LTHR <b>${Z.lthr}</b>, це ${pct}% від максимуму. Зазвичай поріг ≈ 88–92%. ${pct > 93 ? "Поріг надто близько до максимуму: один із двох, імовірно, неточний. Тест на поріг з нагрудним пульсометром уточнить зони." : ""}`]); }
-  ins.push(["--grey", "Структура 6 тижнів", `БЖЖ <b>${cnt("bjj")}</b> разів (${fx(hrsOf("bjj"))} год), велосипед <b>${cnt("bike")}</b> (${fx(hrsOf("bike"))} год), силових <b>${cnt("str")}</b>. Монотонність тижня <b>${lastMono.mono ?? "—"}</b>${(lastMono.mono ?? 0) > 2 ? ", тиждень надто одноманітний" : ""}.`]);
+  ins.push(["--grey", "Структура 6 тижнів", `${PROF.sports.length === 3 && ["bjj", "bike", "str"].every(PROF.on) ? `БЖЖ <b>${cnt("bjj")}</b> разів (${fx(hrsOf("bjj"))} год), велосипед <b>${cnt("bike")}</b> (${fx(hrsOf("bike"))} год), силових <b>${cnt("str")}</b>` : PROF.order.filter(k => k !== "other" && k !== "rest").map(k => `${esc(PROF.ALL[k].name)}: <b>${cnt(k)}</b> (${fx(hrsOf(k), 1)} год)`).join(", ")}. Монотонність тижня <b>${lastMono.mono ?? "—"}</b>${(lastMono.mono ?? 0) > 2 ? ", тиждень надто одноманітний" : ""}.`]);
+  // у користувача без частини джерел деякі висновки не мають підстав: показуємо лише ті, де є дані
+  const some = { "Відновлення": hrv30 || rhr30, "Динаміка фітнесу": acts.some(a => a.day >= since42) && today.ctl >= 1, "Розподіл інтенсивності": lowPct + midPct + hiPct > 0 && acts.some(a => a.hrZones && a.day >= since42), "Зони пульсу": acts.some(a => a.avgHr && a.day >= since42) };
+  if (G.derived) for (let i = ins.length - 1; i >= 0; i--) if (ins[i][1] in some && !some[ins[i][1]]) ins.splice(i, 1);
   $("insights").innerHTML = ins.map(([c, h, p]) => `<div class="ins" style="--c:var(${c})"><h3>${h}</h3><p>${p}</p></div>`).join("");
 
   // ---------- kv blocks ----------
@@ -292,7 +318,7 @@ function run(W, A, P, G) {
     const nd = perDays("cost"), ga = (G.activities || []).filter(a => a.start >= shift(today.date, -nd)).slice().reverse();
     if (!ga.length) { $("costTbl").innerHTML = `<tr><td>Немає даних Garmin за цей період.</td></tr>`; $("costKv").innerHTML = ""; $("costList").innerHTML = ""; return; }
     const pn = nd % 7 ? `${nd} дн.` : `${nd / 7} тиж.`;
-    const TYPE = t => /martial/.test(t || "") ? "БЖЖ" : /cycl|bik|ride/.test(t || "") ? "Велосипед" : /strength/.test(t || "") ? "Сила" : /walk|hik/.test(t || "") ? "Ходьба" : (t || "Інше");
+    const TYPE = t => /martial/.test(t || "") ? PROF.ALL.bjj.name : /cycl|bik|ride/.test(t || "") ? "Велосипед" : /strength/.test(t || "") ? "Сила" : /walk|hik/.test(t || "") ? "Ходьба" : (t || "Інше");
     const LBL = { RECOVERY: "відновлення", AEROBIC_BASE: "аеробна база", TEMPO: "темп", LACTATE_THRESHOLD: "поріг", VO2MAX: "VO2max", ANAEROBIC_CAPACITY: "анаеробна ємність", SPEED: "швидкість" };
     const groups = {}; ga.forEach(a => (groups[TYPE(a.type)] ??= []).push(a));
     $("costKv").innerHTML = Object.entries(groups).map(([k, arr]) => `<dt>${k}: ${arr.length} за ${pn}, у середньому</dt><dd>навант. ${fx(avg(arr.map(a => a.load)))} · TE ${fx(avg(arr.map(a => a.aTE)), 1)} / ${fx(avg(arr.map(a => a.anTE)), 1)} · Body Battery ${fx(avg(arr.map(a => a.bb)))} · піт ${fx(avg(arr.map(a => a.water)))} мл</dd>`).join("");
@@ -321,7 +347,7 @@ function run(W, A, P, G) {
   } else $("balance").innerHTML = `<p class="note">Немає даних Garmin.</p>`;
 
   // ---------- heatmap: intervals.icu і Garmin, однаковий вигляд ----------
-  const gSport = t => /martial/.test(t || "") ? "bjj" : /cycl|bik|ride/.test(t || "") ? "bike" : /strength/.test(t || "") ? "str" : "other";
+  const gSport = t => { const k = /martial/.test(t || "") ? "bjj" : /cycl|bik|ride/i.test(t || "") ? "bike" : /strength/i.test(t || "") ? "str" : /run/i.test(t || "") ? "run" : /swim/i.test(t || "") ? "swim" : "other"; return PROF.on(k) ? k : "other"; };
   const gActs = (G.activities || []).filter(a => a.start).map(a => ({ day: a.start.slice(0, 10), sport: gSport(a.type), load: a.load || 0, secs: a.durS || 0 }));
   const gLoadByDay = {}; gActs.forEach(a => { if (a.load) gLoadByDay[a.day] = Math.round(((gLoadByDay[a.day] || 0) + a.load) * 10) / 10; });
   function heatmap(el, loadMap, list, col) {
@@ -350,7 +376,7 @@ function run(W, A, P, G) {
     const iA = acts.filter(a => a.day >= sinceC && a.load), gA = gActs.filter(a => a.day >= sinceC && a.load);
     const usedG = new Set(), pairs = [];
     for (const a of iA) { const g = gA.find(x => !usedG.has(x) && x.day === a.day && x.sport === a.sport); if (g) { usedG.add(g); pairs.push([a, g]); } }
-    const rows = ["bjj", "bike", "str", "other"].map(sp => { const ps = pairs.filter(p => p[0].sport === sp); if (!ps.length) return null; const si = ps.reduce((t, p) => t + p[0].load, 0), sg = ps.reduce((t, p) => t + p[1].load, 0); return { sp, n: ps.length, ai: si / ps.length, ag: sg / ps.length, k: sg / si }; }).filter(Boolean);
+    const rows = ["bjj", "bike", "run", "swim", "str", "other"].filter(PROF.on).map(sp => { const ps = pairs.filter(p => p[0].sport === sp); if (!ps.length) return null; const si = ps.reduce((t, p) => t + p[0].load, 0), sg = ps.reduce((t, p) => t + p[1].load, 0); return { sp, n: ps.length, ai: si / ps.length, ag: sg / ps.length, k: sg / si }; }).filter(Boolean);
     const ti = iA.reduce((t, a) => t + a.load, 0), tg = gA.reduce((t, a) => t + a.load, 0);
     const onlyI = iA.length - pairs.length, onlyG = gA.length - usedG.size;
     const n1 = v => fx(v, 1).replace(".", ",");
@@ -462,7 +488,7 @@ function run(W, A, P, G) {
       y2: { position: "left", grid, min: 0, max: yMax, title: { display: true, text: "CTL / ATL" } },
       y3: { display: false, min: -40, max: 80 } } }, plugins: [bands(() => [["y3", -30, -10, alpha("--good", 0.10)], ["y3", -10, 5, alpha("--grey", 0.10)], ["y3", -40, -30, alpha("--bad", 0.10)]])] });
 
-    const order = ["bike", "bjj", "str", "other", "rest"];
+    const order = PROF.order;
     $("lgWeek").innerHTML = order.map(s => `<span><i style="background:var(${SPORTS[s][1]})"></i>${SPORTS[s][0]}</span>`).join("") + `<span><i style="background:var(--ink)"></i>Години</span>`;
     const { weeks, weekKeys } = weeksFrom(sinceOf("cWeek"));
     mk("cWeek", { data: { labels: weekKeys.map(dShort), datasets: [

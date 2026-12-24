@@ -9,9 +9,9 @@ window.V2 = (() => {
   const $ = id => document.getElementById(id), esc = WK.esc;
   const fx = (v, n = 0) => v == null || isNaN(v) ? "—" : (+v).toFixed(n).replace(".", ",").replace("-", "−");
   const sg = (v, n = 0) => (v > 0 ? "+" : "") + fx(v, n);
-  const SC = { bike: "--z2", bjj: "--accent-3", str: "--accent-2", strength: "--accent-2", run: "--z3", other: "--grey", rest: "--z3" };
-  const NAME = { bike: "Велосипед", bjj: "БЖЖ", str: "Сила", strength: "Сила", run: "Біг", other: "Інше", rest: "Похід" };
-  const KEY = { strength: "str", run: "other" };
+  const SC = { bike: "--z2", bjj: "--accent-3", str: "--accent-2", strength: "--accent-2", run: PROF.on("run") ? "--z4" : "--z3", swim: "--z6", other: "--grey", rest: "--z3" };
+  const NAME = { bike: "Велосипед", bjj: PROF.ALL.bjj.name, str: "Сила", strength: "Сила", run: "Біг", swim: "Плавання", other: "Інше", rest: "Похід" };
+  const KEY = { strength: "str", run: PROF.on("run") ? "run" : "other", swim: PROF.on("swim") ? "swim" : "rest" };
 
   // спільний вигляд графіків Chart.js
   if (window.Chart) {
@@ -24,7 +24,7 @@ window.V2 = (() => {
 
   // ---------- вкладки ----------
   const TABS = [["today", "Сьогодні", ["s:що-видно-з-даних"]], ["load", "Навантаження", ["s:навантаження-і-форма"]], ["rec", "Відновлення", ["s:відновлення"]],
-    ["bike", "Вело", ["s:велосипед-потужність-і-пульс"]], ["bjj", "БЖЖ", ["s:журнал-бжж"]], ["log", "Журнал", ["s:журнал-активностей"]]];
+    ["bike", "Вело", ["s:велосипед-потужність-і-пульс"]], ["run", PROF.on("run") ? "Біг" : "Плавання", ["s:біг-і-плавання"]], ["bjj", PROF.ALL.bjj.name, ["s:журнал-бжж"]], ["log", "Журнал", ["s:журнал-активностей"]]];
   let cur = "today"; try { cur = sessionStorage.getItem("td_v2tab") || "today"; } catch { }
   const secOf = k => document.querySelector(`section[data-blk="${k}"]`);
   function show(id, scroll) {
@@ -69,7 +69,7 @@ window.V2 = (() => {
   const mins = s => { const [h, m] = s.split(":"); return +h * 60 + +m; };
   const pt = (m, r) => { const a = m / 1440 * 2 * Math.PI - Math.PI / 2; return [170 + r * Math.cos(a), 170 + r * Math.sin(a)].map(x => x.toFixed(1)).join(" "); };
   const arc = (a, b, r) => { const len = ((b - a) % 1440 + 1440) % 1440; return `M${pt(a, r)}A${r} ${r} 0 ${len > 720 ? 1 : 0} 1 ${pt(b, r)}`; };
-  const ON = { bike: "#7fe6f2", bjj: "#ffffff", str: "#ffb394", other: "#d9caff", rest: "#a8ecc4" };   // види спорту на фіолетовому тлі
+  const ON = { bike: "#7fe6f2", bjj: "#ffffff", str: "#ffb394", run: "#ffe08a", swim: "#ffb3b3", other: "#d9caff", rest: "#a8ecc4" };   // види спорту на фіолетовому тлі
   function dial(O, plan) {
     const G = O.G, now = new Date(), nowM = now.getHours() * 60 + now.getMinutes(), t = WK.today(), y = WK.addDays(t, -1);
     let s = `<circle cx="170" cy="170" r="128" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="16"/>`;
@@ -153,15 +153,16 @@ window.V2 = (() => {
   }
   function body(O, hid) {
     const { G, HV, wr, today: T } = O, out = [], sl = wr.at(-1)?.sleepSecs ? wr.at(-1) : [...wr].reverse().find(r => r.sleepSecs), has = k => !hid.includes("t:" + k) && !hid.includes("strip");
-    if (has("sleep") && sl) {
+    const fresh = d => !G.derived || d >= WK.addDays(WK.today(), -14); // давні дані з файлів не видаємо за сьогоднішній стан
+    if (has("sleep") && sl && fresh(sl.date)) {
       const c = G.sleepCols || [], w = (G.sleepWeek || []).find(r => r[0] === sl.date), g = k => w?.[c.indexOf(k)], need = (g("needMin") || G.sleepNight?.needActual || 480) * 60, p = Math.min(1, sl.sleepSecs / need), m = Math.round(sl.sleepSecs / 60), P = 2 * Math.PI * 62;
       const ph = [["Глибокий", g("deep"), 1], ["REM", g("rem"), .66], ["Легкий", g("light"), .34]].filter(x => x[1]), q = ph.reduce((a, x) => a + x[1], 0), D = dotG(`${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`), k = 4.6;
       out.push(`<button type="button" class="g g-amber" data-goto="rec"><span class="g-h"><span>Сон</span>${sl.sleepScore ? `<span class="chip">оцінка ${sl.sleepScore}</span>` : ""}</span><svg class="ring" viewBox="0 0 170 150" role="img" aria-label="Сон ${WK.fmtMin(m)}, ${Math.round(p * 100)}% потреби"><circle cx="85" cy="75" r="62" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width="9"/><circle cx="85" cy="75" r="62" fill="none" stroke="#ffe3bd" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(P * p).toFixed(1)} ${P.toFixed(1)}" transform="rotate(-90 85 75)"/><g fill="#fff" transform="translate(${85 - D.w * k / 2} 53) scale(${k})">${D.s}</g><text x="85" y="106" text-anchor="middle">${Math.round(p * 100)}% потреби</text></svg>${ph.length ? `<span class="ph">${ph.map(x => `<i style="flex:${x[1]};opacity:${x[2]}"></i>`).join("")}</span><span class="g3">${ph.map(x => `<span>${x[0]}<b>${WK.fmtMin(x[1] / 60)}</b></span>`).join("")}</span>` : `<span class="nt">${sl.date === WK.today() ? "Фаз сну браслет ще не передав." : `Ніч на ${+sl.date.slice(8)}.${sl.date.slice(5, 7)}.`}</span>`}</button>`);
     }
     const hv = HV?.v ?? [...wr].reverse().find(r => r.hrv)?.hrv;
-    if (has("hrv") && hv) {
+    if (has("hrv") && hv && fresh([...wr].reverse().find(r => r.hrv)?.date || WK.today())) {
       const N = (G.hrvNight || []).filter(x => x[0] && x[1]), night = N.length > 6, v = night ? N.map((x, i) => { const a = N.slice(Math.max(0, i - 2), i + 3).map(y => y[1]); return a.reduce((p, q) => p + q, 0) / a.length; }) : wr.slice(-28).map(r => r.hrv).filter(Boolean);
-      const lo = Math.min(...v, HV?.lo ?? 1e9) - 2, hi = Math.max(...v, HV?.hi ?? 0) + 2, X = i => i / (v.length - 1) * 340, Y = x => 112 - (x - lo) / (hi - lo) * 104, st = HV ? HV.z >= -1 ? "у нормі" : HV.z >= -2 ? "нижче норми" : "помітно нижче" : "мало даних", ln = v.map((x, i) => (i ? "L" : "M") + X(i).toFixed(1) + " " + Y(x).toFixed(1)).join("");
+      const lo = Math.min(...v, HV?.lo ?? 1e9) - 2, hi = Math.max(...v, HV?.hi ?? 0) + 2, X = i => i / (v.length - 1) * 340, Y = x => 112 - (x - lo) / (hi - lo) * 104, st = HV ? HV.z >= -1 ? "у нормі" : HV.z >= -2 ? "нижче норми" : "помітно нижче" : "мало даних", ln = v.length < 2 ? "M0 114" : v.map((x, i) => (i ? "L" : "M") + X(i).toFixed(1) + " " + Y(x).toFixed(1)).join("");
       out.push(`<button type="button" class="g g-crimson" data-goto="rec"><span class="g-h"><span>HRV уночі</span><span class="chip">${st}</span></span><span class="big">${dots(fx(hv), 42)}<small>мс</small></span><svg viewBox="0 0 340 130" role="img" aria-label="${night ? "HRV протягом ночі" : "HRV за 28 днів"}">${HV ? `<rect x="0" width="340" y="${Y(HV.hi)}" height="${Math.max(2, Y(HV.lo) - Y(HV.hi))}" fill="#fff" opacity=".13"/>` : ""}<path d="${ln}L340 114L0 114Z" fill="#fff" opacity=".08"/><path d="${ln}" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/><text x="0" y="128">${night ? N[0][0] : "28 днів"}</text><text x="340" y="128" text-anchor="end">${night ? N.at(-1)[0] : old(O) ? dm(old(O)) : "сьогодні"}</text></svg><span class="nt">${HV ? `Світла смуга — твоя норма, ${HV.lo}–${HV.hi} мс` : "Для норми треба більше ночей"}</span></button>`);
     }
     const dc = G.dailyCols || [], dl = (G.daily || []).slice(-14), a = dc.indexOf("bbCharged"), b = dc.indexOf("bbDrained");
