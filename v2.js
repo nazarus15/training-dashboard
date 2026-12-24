@@ -9,9 +9,9 @@ window.V2 = (() => {
   const $ = id => document.getElementById(id), esc = WK.esc;
   const fx = (v, n = 0) => v == null || isNaN(v) ? "—" : (+v).toFixed(n).replace(".", ",").replace("-", "−");
   const sg = (v, n = 0) => (v > 0 ? "+" : "") + fx(v, n);
-  const SC = { bike: "--z2", bjj: "--accent-3", str: "--accent-2", strength: "--accent-2", run: PROF.on("run") ? "--z4" : "--z3", swim: "--z6", other: "--grey", rest: "--z3" };
-  const NAME = { bike: "Велосипед", bjj: PROF.ALL.bjj.name, str: "Сила", strength: "Сила", run: "Біг", swim: "Плавання", other: "Інше", rest: "Похід" };
-  const KEY = { strength: "str", run: PROF.on("run") ? "run" : "other", swim: PROF.on("swim") ? "swim" : "rest" };
+  const SC = { bike: "--z2", bjj: "--accent-3", str: "--accent-2", strength: "--accent-2", run: "--z3", other: "--grey", rest: "--z3" };
+  const NAME = { bike: "Велосипед", bjj: "БЖЖ", str: "Сила", strength: "Сила", run: "Біг", other: "Інше", rest: "Похід" };
+  const KEY = { strength: "str", run: "other" };
 
   // спільний вигляд графіків Chart.js
   if (window.Chart) {
@@ -24,7 +24,7 @@ window.V2 = (() => {
 
   // ---------- вкладки ----------
   const TABS = [["today", "Сьогодні", ["s:що-видно-з-даних"]], ["load", "Навантаження", ["s:навантаження-і-форма"]], ["rec", "Відновлення", ["s:відновлення"]],
-    ["bike", "Вело", ["s:велосипед-потужність-і-пульс"]], ["run", PROF.on("run") ? "Біг" : "Плавання", ["s:біг-і-плавання"]], ["bjj", PROF.ALL.bjj.name, ["s:журнал-бжж"]], ["log", "Журнал", ["s:журнал-активностей"]]];
+    ["bike", "Вело", ["s:велосипед-потужність-і-пульс"]], ["bjj", "БЖЖ", ["s:журнал-бжж"]], ["log", "Журнал", ["s:журнал-активностей"]]];
   let cur = "today"; try { cur = sessionStorage.getItem("td_v2tab") || "today"; } catch { }
   const secOf = k => document.querySelector(`section[data-blk="${k}"]`);
   function show(id, scroll) {
@@ -69,7 +69,7 @@ window.V2 = (() => {
   const mins = s => { const [h, m] = s.split(":"); return +h * 60 + +m; };
   const pt = (m, r) => { const a = m / 1440 * 2 * Math.PI - Math.PI / 2; return [170 + r * Math.cos(a), 170 + r * Math.sin(a)].map(x => x.toFixed(1)).join(" "); };
   const arc = (a, b, r) => { const len = ((b - a) % 1440 + 1440) % 1440; return `M${pt(a, r)}A${r} ${r} 0 ${len > 720 ? 1 : 0} 1 ${pt(b, r)}`; };
-  const ON = { bike: "#7fe6f2", bjj: "#ffffff", str: "#ffb394", run: "#ffe08a", swim: "#ffb3b3", other: "#d9caff", rest: "#a8ecc4" };   // види спорту на фіолетовому тлі
+  const ON = { bike: "#7fe6f2", bjj: "#ffffff", str: "#ffb394", other: "#d9caff", rest: "#a8ecc4" };   // види спорту на фіолетовому тлі
   function dial(O, plan) {
     const G = O.G, now = new Date(), nowM = now.getHours() * 60 + now.getMinutes(), t = WK.today(), y = WK.addDays(t, -1);
     let s = `<circle cx="170" cy="170" r="128" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="16"/>`;
@@ -113,26 +113,22 @@ window.V2 = (() => {
   function dotG(str) { let x = 0, s = ""; for (const c of String(str)) { const g = DOT[c]; if (!g) continue; if (c === ":" || c === ",") { (c === ":" ? [2, 4] : [6]).forEach(r => { s += `<circle cx="${x + .5}" cy="${r + .5}" r=".42"/>`; }); x += 2; continue; } for (let i = 0; i < 35; i++) if (g[i] === "1") s += `<circle cx="${x + i % 5 + .5}" cy="${Math.floor(i / 5) + .5}" r=".42"/>`; x += 6; } return { s, w: Math.max(1, x - 1) }; }
   const dots = (str, h = 44) => { const g = dotG(str); return `<svg class="dots" viewBox="0 0 ${g.w} 7" style="height:${h}px;aspect-ratio:${g.w}/7" role="img" aria-label="${str}"><g fill="currentColor">${g.s}</g></svg>`; };
 
-  // дані ще не за сьогодні (вранці до оновлення або якщо воно не вдалося): готовність підписуємо датою
-  const old = O => O.today.date && O.today.date < WK.today() ? O.today.date : null, dm = d => `${+d.slice(8)}.${d.slice(5, 7)}`;
   const lowc = s => s.toLowerCase().replace("hrv", "HRV").replace("(tsb)", "(TSB)");
   function lead(O, today, d) {
     const R = full(O.R), miss = R ? [["сну", "Сон минулої ночі"], ["HRV", "HRV минулої ночі"], ["пульсу спокою", "Пульс спокою"]].filter(([, n]) => !R.comps.some(c => c[0] === n)).map(x => x[0]) : [];
     const [big, it] = !R ? ["Мало нічних даних.", "Готовність поки не рахую."] : [R.score >= 85 ? "Тіло готове." : R.score >= 70 ? "План без змін." : R.score >= 50 ? "Сьогодні легше." : "Час відновитися.", `Готовність ${R.score} зі 100.`];
-    const go = today.find(x => !x.done), str = go?.k === "str" && !(R && R.score < 70);   // за низької готовності не підганяємо
-    const btn = `<div class="lead-a"><a class="cta" href="${go ? str ? "strength.html" : "calendar.html" : "planner.html"}">${go ? str ? "Почати силове" : "План на сьогодні" : "Запланувати тренування"}<span aria-hidden="true">→</span></a></div>`;
-    const od = old(O); if (od) return `<div class="lead"><h2>Нових даних ще немає.<em>${R ? `Готовність за ${dm(od)} — ${R.score}.` : `Останні — за ${dm(od)}.`}</em></h2><p>Дані оновлюються о 10:00 і 23:00. Поки орієнтуйся на самопочуття.</p>${btn}</div>`;
     const low = R && [...R.comps].sort((a, b) => a[1] - b[1])[0];
     const why = [R && (R.score >= 85 ? "Можна робити ключове тренування." : R.score >= 70 ? "Звичайний робочий день." : R.score >= 50 ? "Краще Z2 або техніка." : "Відпочинок чи дуже легкий рух."), R?.dual && "HRV нижче норми, а пульс спокою вищий, тому оцінку обмежено.", R?.spike && "Навантаження за тиждень різко вище звичного, тому оцінку обмежено.", low && low[1] < 85 && `Найбільше стримує ${lowc(low[0])}: ${low[1]} зі 100.`, miss.length && `Оцінка неповна: немає ${miss.join(" і ")}.`].filter(Boolean).join(" ");
-    return `<div class="lead"><h2>${big}<em>${it}</em></h2>${why ? `<p>${why}</p>` : ""}${btn}</div>`;
+    const go = today.find(x => !x.done), str = go?.k === "str" && !(R && R.score < 70);   // за низької готовності не підганяємо
+    return `<div class="lead"><h2>${big}<em>${it}</em></h2>${why ? `<p>${why}</p>` : ""}<div class="lead-a"><a class="cta" href="${go ? str ? "strength.html" : "calendar.html" : "planner.html"}">${go ? str ? "Почати силове" : "План на сьогодні" : "Запланувати тренування"}<span aria-hidden="true">→</span></a></div></div>`;
   }
   function ready(O, d) {
     const R = full(O.R);
-    return `<div class="g g-belt rd"><div class="g-h"><span>Готовність і доба</span>${old(O) ? `<span class="chip">за ${dm(old(O))}</span>` : R ? `<span class="chip">${R.level[0]}</span>` : ""}</div>${d.svg}<div class="dl">${d.key.map(([c, n]) => `<span><i style="--sc:${c}"></i>${n}</span>`).join("")}</div>${R ? `<details><summary>З чого складається готовність</summary><div class="cmp">${R.comps.map(([n, v, w]) => `<span title="вага ${Math.round(w * 100)}%">${n}</span><s><i style="width:${v}%"></i></s><b>${v}</b>`).join("")}</div></details>` : ""}</div>`;
+    return `<div class="g g-belt rd"><div class="g-h"><span>Готовність і доба</span>${R ? `<span class="chip">${R.level[0]}</span>` : ""}</div>${d.svg}<div class="dl">${d.key.map(([c, n]) => `<span><i style="--sc:${c}"></i>${n}</span>`).join("")}</div>${R ? `<details><summary>З чого складається готовність</summary><div class="cmp">${R.comps.map(([n, v, w]) => `<span title="вага ${Math.round(w * 100)}%">${n}</span><s><i style="width:${v}%"></i></s><b>${v}</b>`).join("")}</div></details>` : ""}</div>`;
   }
   function rhythm(O, today, d, items) {
     const now = new Date(), nm = now.getHours() * 60 + now.getMinutes(), W = O.G.sleepWindow, tm = WK.addDays(WK.today(), 1), L = [];
-    if (W?.[1] && !old(O)) L.push([mins(W[1]), W[1], "Підйом", "", "var(--grey)", 1]);
+    if (W?.[1]) L.push([mins(W[1]), W[1], "Підйом", "", "var(--grey)", 1]);
     today.forEach(x => L.push([x.time ? mins(x.time) : x.done ? nm - 1 : 1439, x.time || "", esc(x.title || NAME[x.k]), x.mins ? WK.fmtMin(x.mins) : "", ON2(x.k), x.done, x.k]));
     L.sort((a, b) => a[0] - b[0]);
     const row = ([, t, n, s, c, done, k]) => `<${k ? `a href="${k === "str" ? "strength.html" : "calendar.html"}"` : "div"} class="ry"><time>${t || (done ? "" : "план")}</time><i class="${done ? "" : "o"}" style="--sc:${c}"></i><span>${n}</span><small>${s}${done && k ? " ✓" : ""}</small></${k ? "a" : "div"}>`;
@@ -147,24 +143,22 @@ window.V2 = (() => {
     const ld = L.map(r => O.loadByDay[r.date] || 0), ts = L.map(r => r.tsb), W = 340, H = 118, mx = Math.max(60, ...ld), v = ts.filter(x => x != null), lo = Math.min(-15, ...v), hi = Math.max(10, ...v), st = W / n, Y = x => 12 + (hi - x) / (hi - lo) * (H - 26);
     const p = L.map((r, i) => r.tsb == null ? null : [i * st + st / 2, Y(r.tsb)]).filter(Boolean), t = O.today.tsb, sum = ld.reduce((a, b) => a + b, 0), pr = O.wr.slice(-2 * span, -span).reduce((a, r) => a + (O.loadByDay[r.date] || 0), 0);
     const say = t == null ? "" : t > 5 ? "свіжий" : t >= -10 ? "нейтральна" : t >= -30 ? "робоча втома" : "ризик перевтоми";
-    window.CH?.def("v2load", () => { const q = O.wr.slice(-90), c = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim(); return { dates: q.map(r => r.date), data: { labels: q.map(r => dm(r.date)), datasets: [{ type: "bar", label: "Навантаження", data: q.map(r => Math.round(O.loadByDay[r.date] || 0) || null), backgroundColor: c("--z2"), yAxisID: "l", order: 2 }, { type: "line", label: "Форма", data: q.map(r => r.tsb), borderColor: c("--accent-2"), borderWidth: 2.5, pointRadius: 0, tension: .25, order: 1 }] }, options: { scales: { x: { grid: { display: false } }, y: { title: { display: true, text: "форма" } }, l: { position: "right", min: 0, grid: { display: false }, title: { display: true, text: "навантаження" } } } } }; }, { title: "Навантаження і форма, 90 днів" });
     return `<div class="g g-indigo"><div class="g-h"><button type="button" class="lnk" data-goto="load">Навантаження і форма</button><span class="seg">${[[7, "Тиждень"], [28, "Місяць"]].map(([k, l]) => `<button type="button" data-span="${k}" aria-pressed="${k === span}">${l}</button>`).join("")}</span></div>
-      <svg viewBox="0 0 ${W} ${H + 16}" class="ldsvg" role="img" aria-label="Навантаження по днях і форма за ${n} днів">${ld.map((x, i) => x ? `<rect x="${(i * st + st * .18).toFixed(1)}" y="${(H - x / mx * 66).toFixed(1)}" width="${(st * .64).toFixed(1)}" height="${(x / mx * 66).toFixed(1)}" rx="${Math.min(4, st * .3).toFixed(1)}" fill="#fff" opacity="${i === n - 1 ? .75 : .26}"/>` : "").join("")}<path d="M0 ${Y(0)}H${W}" stroke="#fff" stroke-opacity=".3" stroke-dasharray="3 5"/><path d="${p.map((q, i) => (i ? "L" : "M") + q[0].toFixed(1) + " " + q[1].toFixed(1)).join("")}" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>${p.length ? `<circle cx="${p.at(-1)[0]}" cy="${p.at(-1)[1]}" r="4.5" fill="#fff"/>` : ""}<path class="ldx" stroke="#fff" stroke-opacity=".7"/><text x="0" y="${H + 14}">${+L[0].date.slice(8)}.${L[0].date.slice(5, 7)}</text><text x="${W}" y="${H + 14}" text-anchor="end">${old(O) ? dm(old(O)) : "сьогодні"}</text></svg>
-      <p class="ldp" aria-live="polite">Форма <b>${t == null ? "—" : sg(t, 1)}</b>, ${say}. Навантаження <b>${fx(sum)}</b> за ${n} днів${pr ? `, перед тим ${fx(pr)}` : ""}.</p><button type="button" class="ch-more" data-ch="v2load" style="color:#fff">На весь екран</button></div>`;
+      <svg viewBox="0 0 ${W} ${H + 16}" role="img" aria-label="Навантаження по днях і форма за ${n} днів">${ld.map((x, i) => x ? `<rect x="${(i * st + st * .18).toFixed(1)}" y="${(H - x / mx * 66).toFixed(1)}" width="${(st * .64).toFixed(1)}" height="${(x / mx * 66).toFixed(1)}" rx="${Math.min(4, st * .3).toFixed(1)}" fill="#fff" opacity="${i === n - 1 ? .75 : .26}"/>` : "").join("")}<path d="M0 ${Y(0)}H${W}" stroke="#fff" stroke-opacity=".3" stroke-dasharray="3 5"/><path d="${p.map((q, i) => (i ? "L" : "M") + q[0].toFixed(1) + " " + q[1].toFixed(1)).join("")}" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>${p.length ? `<circle cx="${p.at(-1)[0]}" cy="${p.at(-1)[1]}" r="4.5" fill="#fff"/>` : ""}<text x="0" y="${H + 14}">${+L[0].date.slice(8)}.${L[0].date.slice(5, 7)}</text><text x="${W}" y="${H + 14}" text-anchor="end">сьогодні</text></svg>
+      <p>Форма <b>${t == null ? "—" : sg(t, 1)}</b>, ${say}. Навантаження <b>${fx(sum)}</b> за ${n} днів${pr ? `, перед тим ${fx(pr)}` : ""}.</p></div>`;
   }
   function body(O, hid) {
     const { G, HV, wr, today: T } = O, out = [], sl = wr.at(-1)?.sleepSecs ? wr.at(-1) : [...wr].reverse().find(r => r.sleepSecs), has = k => !hid.includes("t:" + k) && !hid.includes("strip");
-    const fresh = d => !G.derived || d >= WK.addDays(WK.today(), -14); // давні дані з файлів не видаємо за сьогоднішній стан
-    if (has("sleep") && sl && fresh(sl.date)) {
+    if (has("sleep") && sl) {
       const c = G.sleepCols || [], w = (G.sleepWeek || []).find(r => r[0] === sl.date), g = k => w?.[c.indexOf(k)], need = (g("needMin") || G.sleepNight?.needActual || 480) * 60, p = Math.min(1, sl.sleepSecs / need), m = Math.round(sl.sleepSecs / 60), P = 2 * Math.PI * 62;
       const ph = [["Глибокий", g("deep"), 1], ["REM", g("rem"), .66], ["Легкий", g("light"), .34]].filter(x => x[1]), q = ph.reduce((a, x) => a + x[1], 0), D = dotG(`${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`), k = 4.6;
       out.push(`<button type="button" class="g g-amber" data-goto="rec"><span class="g-h"><span>Сон</span>${sl.sleepScore ? `<span class="chip">оцінка ${sl.sleepScore}</span>` : ""}</span><svg class="ring" viewBox="0 0 170 150" role="img" aria-label="Сон ${WK.fmtMin(m)}, ${Math.round(p * 100)}% потреби"><circle cx="85" cy="75" r="62" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width="9"/><circle cx="85" cy="75" r="62" fill="none" stroke="#ffe3bd" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(P * p).toFixed(1)} ${P.toFixed(1)}" transform="rotate(-90 85 75)"/><g fill="#fff" transform="translate(${85 - D.w * k / 2} 53) scale(${k})">${D.s}</g><text x="85" y="106" text-anchor="middle">${Math.round(p * 100)}% потреби</text></svg>${ph.length ? `<span class="ph">${ph.map(x => `<i style="flex:${x[1]};opacity:${x[2]}"></i>`).join("")}</span><span class="g3">${ph.map(x => `<span>${x[0]}<b>${WK.fmtMin(x[1] / 60)}</b></span>`).join("")}</span>` : `<span class="nt">${sl.date === WK.today() ? "Фаз сну браслет ще не передав." : `Ніч на ${+sl.date.slice(8)}.${sl.date.slice(5, 7)}.`}</span>`}</button>`);
     }
     const hv = HV?.v ?? [...wr].reverse().find(r => r.hrv)?.hrv;
-    if (has("hrv") && hv && fresh([...wr].reverse().find(r => r.hrv)?.date || WK.today())) {
+    if (has("hrv") && hv) {
       const N = (G.hrvNight || []).filter(x => x[0] && x[1]), night = N.length > 6, v = night ? N.map((x, i) => { const a = N.slice(Math.max(0, i - 2), i + 3).map(y => y[1]); return a.reduce((p, q) => p + q, 0) / a.length; }) : wr.slice(-28).map(r => r.hrv).filter(Boolean);
-      const lo = Math.min(...v, HV?.lo ?? 1e9) - 2, hi = Math.max(...v, HV?.hi ?? 0) + 2, X = i => i / (v.length - 1) * 340, Y = x => 112 - (x - lo) / (hi - lo) * 104, st = HV ? HV.z >= -1 ? "у нормі" : HV.z >= -2 ? "нижче норми" : "помітно нижче" : "мало даних", ln = v.length < 2 ? "M0 114" : v.map((x, i) => (i ? "L" : "M") + X(i).toFixed(1) + " " + Y(x).toFixed(1)).join("");
-      out.push(`<button type="button" class="g g-crimson" data-goto="rec"><span class="g-h"><span>HRV уночі</span><span class="chip">${st}</span></span><span class="big">${dots(fx(hv), 42)}<small>мс</small></span><svg viewBox="0 0 340 130" role="img" aria-label="${night ? "HRV протягом ночі" : "HRV за 28 днів"}">${HV ? `<rect x="0" width="340" y="${Y(HV.hi)}" height="${Math.max(2, Y(HV.lo) - Y(HV.hi))}" fill="#fff" opacity=".13"/>` : ""}<path d="${ln}L340 114L0 114Z" fill="#fff" opacity=".08"/><path d="${ln}" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/><text x="0" y="128">${night ? N[0][0] : "28 днів"}</text><text x="340" y="128" text-anchor="end">${night ? N.at(-1)[0] : old(O) ? dm(old(O)) : "сьогодні"}</text></svg><span class="nt">${HV ? `Світла смуга — твоя норма, ${HV.lo}–${HV.hi} мс` : "Для норми треба більше ночей"}</span></button>`);
+      const lo = Math.min(...v, HV?.lo ?? 1e9) - 2, hi = Math.max(...v, HV?.hi ?? 0) + 2, X = i => i / (v.length - 1) * 340, Y = x => 112 - (x - lo) / (hi - lo) * 104, st = HV ? HV.z >= -1 ? "у нормі" : HV.z >= -2 ? "нижче норми" : "помітно нижче" : "мало даних", ln = v.map((x, i) => (i ? "L" : "M") + X(i).toFixed(1) + " " + Y(x).toFixed(1)).join("");
+      out.push(`<button type="button" class="g g-crimson" data-goto="rec"><span class="g-h"><span>HRV уночі</span><span class="chip">${st}</span></span><span class="big">${dots(fx(hv), 42)}<small>мс</small></span><svg viewBox="0 0 340 130" role="img" aria-label="${night ? "HRV протягом ночі" : "HRV за 28 днів"}">${HV ? `<rect x="0" width="340" y="${Y(HV.hi)}" height="${Math.max(2, Y(HV.lo) - Y(HV.hi))}" fill="#fff" opacity=".13"/>` : ""}<path d="${ln}L340 114L0 114Z" fill="#fff" opacity=".08"/><path d="${ln}" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/><text x="0" y="128">${night ? N[0][0] : "28 днів"}</text><text x="340" y="128" text-anchor="end">${night ? N.at(-1)[0] : "сьогодні"}</text></svg><span class="nt">${HV ? `Світла смуга — твоя норма, ${HV.lo}–${HV.hi} мс` : "Для норми треба більше ночей"}</span></button>`);
     }
     const dc = G.dailyCols || [], dl = (G.daily || []).slice(-14), a = dc.indexOf("bbCharged"), b = dc.indexOf("bbDrained");
     if (has("bb") && dl.length > 3 && a >= 0 && b >= 0 && G.today) {
@@ -238,7 +232,7 @@ window.V2 = (() => {
 
   function titles(O) {
     const T = O.today, last = k => [...O.wr].reverse().find(r => r[k] != null)?.[k], m = WK.monday(WK.today()), nb = O.acts.filter(a => a.sport === "bjj" && a.day >= m).length, f = O.P.zones?.ftp, wt = O.P.weight || T.weight, h = O.acts.reduce((s, a) => s + (a.moving || 0), 0) / 3600;
-    const S = { load: T.ctl != null && `фітнес ${fx(T.ctl)}, форма ${sg(T.tsb, 1)}`, rec: [last("hrv") && `HRV ${last("hrv")} мс`, last("sleepSecs") && `сон ${WK.fmtMin(last("sleepSecs") / 60)}`].filter(Boolean).join(", "), bike: f && `FTP ${f} Вт${wt ? `, ${fx(f / wt, 2)} Вт на кілограм` : ""}`, bjj: `${nb} ${nb > 0 && nb < 5 ? "тренування" : "тренувань"} цього тижня`, log: `${O.acts.length} ${(n => n % 10 === 1 && n % 100 !== 11 ? "запис" : n % 10 > 1 && n % 10 < 5 && (n % 100 < 12 || n % 100 > 14) ? "записи" : "записів")(O.acts.length)}, ${fx(h)} год` };
+    const S = { load: T.ctl != null && `фітнес ${fx(T.ctl)}, форма ${sg(T.tsb, 1)}`, rec: [last("hrv") && `HRV ${last("hrv")} мс`, last("sleepSecs") && `сон ${WK.fmtMin(last("sleepSecs") / 60)}`].filter(Boolean).join(", "), bike: f && `FTP ${f} Вт${wt ? `, ${fx(f / wt, 2)} Вт на кілограм` : ""}`, bjj: `${nb} ${nb > 0 && nb < 5 ? "тренування" : "тренувань"} цього тижня`, log: `${O.acts.length} записів, ${fx(h)} год` };
     TABS.forEach(([k, n, s]) => { const q = secOf(s[0])?.querySelector(".sec-head h2"); if (!q || k === "today") return; q.innerHTML = `${n}${S[k] ? ` <em>${S[k]}</em>` : ""}`; });
   }
   async function init() {
@@ -258,11 +252,7 @@ window.V2 = (() => {
     $("v2home").addEventListener("click", e => { const s = e.target.closest("[data-span]"); if (s) { span = +s.dataset.span; draw(); $("v2home").querySelector(`[data-span="${span}"]`).focus(); return; } const q = e.target.closest("[data-body]"); if (q) { bodyToggle(q.dataset.body); draw(); $("v2home").querySelector(`[data-body="${q.dataset.body}"]`).focus({ preventScroll: true }); return; } const b = e.target.closest("[data-goto]"); if (b) show(b.dataset.goto, true); });
     [P, E] = await Promise.all([WK.loadPlanned().catch(() => null), fetch(`data/events.json?t=${Date.now()}`, { cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null)]);
     draw();
-    // дотик або рух по графіку навантаження: день і значення в рядку під ним
-    { let down = false; const pick = e => { const v = e.target.closest?.(".ldsvg"); if (!v) return; const b = v.getBoundingClientRect(), L = O.wr.slice(-span), i = Math.max(0, Math.min(L.length - 1, Math.floor((e.clientX - b.left) / b.width * L.length))), r = L[i], x = ((i + .5) / L.length * 340).toFixed(1);
-        v.querySelector(".ldx").setAttribute("d", `M${x} 6V118`); $("v2home").querySelector(".ldp").innerHTML = `<b>${dm(r.date)}</b>: навантаження <b>${fx(O.loadByDay[r.date] || 0)}</b>, форма <b>${r.tsb == null ? "—" : sg(r.tsb, 1)}</b>`; };
-      const h = $("v2home"); h.addEventListener("pointerdown", e => { down = true; pick(e); }); h.addEventListener("pointermove", e => { if (down || e.pointerType === "mouse") pick(e); }); ["pointerup", "pointercancel"].forEach(n => h.addEventListener(n, () => { down = false; })); }
-    setInterval(() => { if (!document.hidden && !document.querySelector("dialog[open]")) draw(); }, 5 * 6e4); // стрілка годинника
+    setInterval(() => { if (!document.hidden) draw(); }, 5 * 6e4); // стрілка годинника
   }
   mount();
   AUTH.ready.then(init);

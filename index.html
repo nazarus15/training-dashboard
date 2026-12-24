@@ -12,10 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#eef1f4">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<script src="site.config.js?v=1798153405"></script>
-<script src="mode.js?v=1798153405"></script>
-<script src="profile.js?v=1798153405"></script>
-<script src="design.js?v=1798153405"></script>
+<script src="design.js?v=1798148738"></script>
 <title>Форма Назара</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -248,7 +245,6 @@ td .nm{font-family:var(--f-body)}
 .hw-tbl .r{text-align:right;white-space:nowrap}
 .hw-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:var(--grey)}
 .hw-dot.hw-ok{background:var(--good)} .hw-dot.hw-warn{background:var(--warn)} .hw-dot.hw-bad{background:var(--bad)}
-.hw-tbl td:last-child{white-space:normal}
 @media (max-width:560px){.hw-tbl th:nth-child(3),.hw-tbl td:nth-child(3){display:none}}
 
 /* прогноз за планом */
@@ -265,7 +261,6 @@ td .nm{font-family:var(--f-body)}
 .per button[aria-pressed="true"]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
 .per button:disabled{opacity:.35;cursor:default}
 .per button:focus-visible,.perreset:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.heatt td[title]{cursor:pointer}.heatt td.on .hc,.mx-year rect.on{outline:2px solid var(--ink);outline-offset:1px}.mx-year rect{cursor:pointer}.mx-say{margin:0;font-size:14px}#endBody>.per,#endBody>.per-max{grid-column:1/-1}
 .perbar .per button{font-size:12px;padding:5px 11px}
 .perreset{font:inherit;font-size:12px;background:none;border:none;color:var(--accent);cursor:pointer;padding:4px}
 .card > .per{margin-top:-4px}
@@ -274,10 +269,9 @@ footer{font-size:12px;color:var(--muted);border-top:1px solid var(--line);paddin
 footer p{margin:0;max-width:90ch}
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
 </style>
-<link rel="stylesheet" href="workout.css?v=1798153405">
-<link rel="stylesheet" href="v2.css?v=1798153405">
-<script src="layer.js?v=1798153405"></script>
-<script src="auth.js?v=1798153405"></script>
+<link rel="stylesheet" href="workout.css?v=1798148738">
+<link rel="stylesheet" href="v2.css?v=1798148738">
+<script src="auth.js?v=1798148738"></script>
 </head>
 <body>
 
@@ -288,10 +282,10 @@ footer p{margin:0;max-width:90ch}
 <div class="wrap">
   <header class="top">
     <div>
-      <div class="eyebrow">Тренувальний стан · <span id="sportsLine">БЖЖ + велосипед + сила</span> <span id="waNow"></span></div>
+      <div class="eyebrow">Тренувальний стан · БЖЖ + велосипед + сила <span id="waNow"></span></div>
       <h1>Огляд</h1>
     </div>
-    <div class="meta"><span id="updated">Завантаження даних…</span><br><span id="srcLine">Дані: intervals.icu, Garmin Connect</span></div>
+    <div class="meta"><span id="updated">Завантаження даних…</span><br>Дані: intervals.icu, Garmin Connect</div>
   </header>
 
 
@@ -383,11 +377,7 @@ footer p{margin:0;max-width:90ch}
         <h3>Стабільність HRV</h3>
         <div class="mx-b" id="mxCv"><p class="note">Рахую…</p></div>
       </div>
-      <div data-blk="c:твій-звичайний-тиждень" data-name="Твій звичайний тиждень (новий вигляд)" class="card mx v2only">
-        <h3>Твій звичайний тиждень</h3>
-        <div class="mx-b" id="mxDow"><p class="note">Рахую…</p></div>
-      </div>
-      <div data-blk="c:hrv-після-важкого-дня" data-name="HRV після важкого дня (новий вигляд)" class="card mx v2only glow g-crimson">
+      <div data-blk="c:hrv-після-важкого-дня" data-name="HRV після важкого дня (новий вигляд)" class="card mx v2only glow g-crimson full">
         <h3>HRV після важкого дня</h3>
         <div class="mx-b" id="mxRec"><p class="note">Рахую…</p></div>
       </div>
@@ -422,9 +412,9 @@ footer p{margin:0;max-width:90ch}
         <div id="phases" style="display:flex;flex-direction:column;gap:10px"></div>
       </div>
       <div data-blk="c:body-battery-і-стрес-за-4-тижні" data-name="Body Battery і стрес за 4 тижні" class="card full">
-        <h3>Body Battery і стрес</h3>
+        <h3>Body Battery і стрес за 4 тижні</h3>
         <div class="legend"><span><i style="background:color-mix(in srgb,var(--good) 45%,transparent)"></i>Діапазон Body Battery за день</span><span><i style="background:var(--accent-2)"></i>Середній стрес</span><span><i style="background:var(--bad)"></i>Пульс спокою</span></div>
-        <div class="chart"><canvas id="cBB" aria-label="Body Battery і стрес"></canvas></div>
+        <div class="chart"><canvas id="cBB" aria-label="Body Battery і стрес за 4 тижні"></canvas></div>
         <dl class="kv" id="todayKv"></dl>
       </div>
       <div data-blk="c:нічні-показники-дихання-і-spo" data-name="Нічні показники: дихання і SpO₂" class="card full">
@@ -467,7 +457,7 @@ footer p{margin:0;max-width:90ch}
       <div data-blk="c:перевірка-ftp" data-name="Перевірка FTP" class="card full" id="ftpCheck"></div>
       <div data-blk="c:вага-і-вт-кг" data-name="Вага і Вт/кг" class="card full">
         <h3>Вага і Вт/кг</h3>
-        <div class="per" data-for="wt" role="group" aria-label="Період"></div>
+        <div class="per" id="wtPer" role="group" aria-label="Період"></div>
         <form id="wtForm" class="wt-form" autocomplete="off"><label>Вага, кг<input id="wtKg" inputmode="decimal" placeholder="73,5" aria-label="Вага, кг"></label><label>Дата<input id="wtDate" type="date"></label><button class="btn-link" type="submit">Записати</button><span class="muted" id="wtMsg" role="status"></span></form>
         <div class="chart short"><canvas id="wtChart" aria-label="Графік ваги і Вт/кг"></canvas></div>
         <div id="wtSum"></div>
@@ -475,7 +465,7 @@ footer p{margin:0;max-width:90ch}
         <div id="wtBody" hidden></div>
       </div>
       <div data-blk="c:розподіл-часу-за-зонами-пульсу-6-тижнів" data-name="Розподіл часу за зонами пульсу, 6 тижнів" class="card">
-        <h3>Розподіл часу за зонами пульсу</h3>
+        <h3>Розподіл часу за зонами пульсу, 6 тижнів</h3>
         <div class="legend" id="lgHrz"></div>
         <div class="chart"><canvas id="cHrz" aria-label="Зони пульсу за видами"></canvas></div>
         <p class="note" id="hrzNote"></p>
@@ -486,11 +476,6 @@ footer p{margin:0;max-width:90ch}
         <p class="note">EF = нормована потужність / середній пульс. Decoupling показує, наскільки «відпливає» пульс відносно потужності в другій половині. До 5% — аеробна база тримає, вище — бракує обʼєму. Рахується лише для рівних аеробних заїздів: в інтервальних пульс росте через самі інтервали.</p>
       </div>
     </div>
-  </section>
-
-  <section data-blk="s:біг-і-плавання" data-name="Біг і плавання" data-need="run swim">
-    <div class="sec-head"><h2>Біг і плавання</h2><p>Обсяг за тижнями і темп. Темп — медіана тренувань за 4 тижні.</p></div>
-    <div class="grid" id="endBody"></div>
   </section>
 
   <section data-blk="s:журнал-бжж" data-name="Журнал БЖЖ">
@@ -513,25 +498,23 @@ footer p{margin:0;max-width:90ch}
   </section>
 
   <footer>
-    <p><span id="howLine">Дані оновлюються о 23:00 і 10:00 за Києвом (повтор о 12:00, якщо вранці ще не було сну) через GitHub Actions; точний час запуску дає Apps Script. intervals.icu і Garmin Connect — офіційні API за особистими ключами (Garmin Personal API).</span> Якщо джерело недоступне, показуються останні вдалі дані і плашка з помилкою в Налаштуваннях.</p>
-    <p><span data-sport="bjj" id="matLine">БЖЖ — усе, що Garmin записує як «Mixed Martial Arts». </span>Зони пульсу — з налаштувань intervals.icu (поріг і максимальний пульс).</p>
+    <p>Дані оновлюються о 23:00 і 10:00 за Києвом (повтор о 12:00, якщо вранці ще не було сну) через GitHub Actions; точний час запуску дає Apps Script. intervals.icu і Garmin Connect — офіційні API за особистими ключами (Garmin Personal API). Якщо джерело недоступне, показуються останні вдалі дані і плашка з помилкою в Налаштуваннях.</p>
+    <p>БЖЖ — усе, що Garmin записує як «Mixed Martial Arts». Зони пульсу — з налаштувань intervals.icu (поріг і максимальний пульс).</p>
   </footer>
 </div>
 
-<script src="exercises.js?v=1798153405"></script>
-<script src="workout.js?v=1798153405"></script>
-<script src="weeks.js?v=1798153405"></script>
-<script src="charts.js?v=1798153405"></script>
-<script src="app.js?v=1798153405"></script>
-<script src="v2.js?v=1798153405"></script>
-<script src="metrics.js?v=1798153405"></script>
-<script src="forecast.js?v=1798153405"></script>
-<script src="health-watch.js?v=1798153405"></script>
-<script src="ftp-check.js?v=1798153405"></script>
-<script src="endurance.js?v=1798153405"></script>
-<script src="bjj.js?v=1798153405"></script>
-<script src="weight.js?v=1798153405"></script>
-<script src="collapse.js?v=1798153405"></script>
-<script src="datax.js?v=1798153405"></script>
+<script src="exercises.js?v=1798148738"></script>
+<script src="workout.js?v=1798148738"></script>
+<script src="weeks.js?v=1798148738"></script>
+<script src="app.js?v=1798148738"></script>
+<script src="v2.js?v=1798148738"></script>
+<script src="metrics.js?v=1798148738"></script>
+<script src="forecast.js?v=1798148738"></script>
+<script src="health-watch.js?v=1798148738"></script>
+<script src="ftp-check.js?v=1798148738"></script>
+<script src="bjj.js?v=1798148738"></script>
+<script src="weight.js?v=1798148738"></script>
+<script src="collapse.js?v=1798148738"></script>
+<script src="datax.js?v=1798148738"></script>
 </body>
 </html>

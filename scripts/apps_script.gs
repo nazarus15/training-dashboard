@@ -10,7 +10,7 @@
  * Перший запуск: функція setup() — створює календар «Тренування · Форма» і секрет (видно в журналі виконання).
  */
 const CAL_NAME = 'Тренування · Форма';
-const TZ = PropertiesService.getScriptProperties().getProperty('TZ') || 'Europe/Kyiv'; // інший пояс — властивість скрипта TZ
+const TZ = 'Europe/Kyiv';
 const P = () => PropertiesService.getScriptProperties();
 
 function setup() {
@@ -142,7 +142,7 @@ function ghSetup_(token) {
   try { installUpdateTriggers(); } catch (err) { return { ok: false, error: 'triggers: ' + err.message }; }
   return { ok: true, triggers: ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'ghUpdate').length, ghLast: P().getProperty('GH_LAST') };
 }
-const GH_REPO = PropertiesService.getScriptProperties().getProperty('GH_REPO') || 'nazarus15/training-dashboard'; // копія сайту — властивість скрипта GH_REPO
+const GH_REPO = 'nazarus15/training-dashboard';
 function ghUpdate() {
   const tok = P().getProperty('GH_TOKEN');
   if (!tok) { Logger.log('Немає GH_TOKEN у властивостях проєкту'); return; }
