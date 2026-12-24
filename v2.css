@@ -364,7 +364,8 @@ a.ry:hover span{text-decoration:underline;text-underline-offset:3px}
 .dl{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12.5px;color:rgba(255,255,255,.85);justify-content:center}
 .dl i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--sc);margin-right:7px}
 .lead h2 em{text-wrap:balance}
-[data-design="2"] .v2tabs{background:none;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:99px}
+[data-design="2"] .v2tabs{background:#dbd9e6;border-radius:99px;padding:4px;margin:0;width:fit-content;max-width:100%;top:8px}
+[data-design="2"][data-theme="dark"] .v2tabs{background:#29232f}
 @media (min-width:821px){[data-design="2"]:not([data-theme="dark"]) header.site nav.tabs{background:#dbd9e6}}
 @media (min-width:1101px){.v2r>*{flex:1 1 auto}}
 @media (max-width:760px){.v2r{display:contents} .ryt{order:2} .v2r .g{order:4}}
@@ -414,3 +415,10 @@ html[data-design="2"] .s-head .btn:not(.ghost):not(.danger){background:#fff;bord
 @media (min-width:821px){[data-design="2"] .timer{left:50%;right:auto;width:min(760px,100%);transform:translateX(-50%);padding-left:20px;padding-right:20px;box-shadow:0 -10px 40px rgba(10,6,30,.35)}}
 [data-design="2"] :is(.g,.card.glow,.s-head,.timer) :focus-visible,button.g:focus-visible{outline:2px solid #fff;outline-offset:2px}
 button.g:focus-visible{outline-color:var(--accent-3);outline-offset:3px}
+
+.mx-dow{display:grid;gap:2px;font-size:14.5px;font-variant-numeric:tabular-nums} .mx-dow>div{display:grid;grid-template-columns:44px minmax(0,1fr) 56px 56px;gap:12px;align-items:center;min-height:34px}
+.mx-dow [role=columnheader]{font-size:12.5px;color:var(--muted)} .mx-dow>div>:nth-child(n+3){text-align:right}
+.mx-dow [role=cell]:nth-child(2){display:flex;align-items:center;gap:8px} .mx-dow i{height:12px;border-radius:6px;background:var(--accent-3);min-width:3px;flex:none} .mx-dow em{font-style:normal;font-size:12.5px;color:var(--muted)}
+.mx-dow .lo{color:var(--bad);font-weight:600}
+.v2l .vt>:last-child:nth-child(odd){grid-column:1/-1}
+.g .seg button{min-height:34px}

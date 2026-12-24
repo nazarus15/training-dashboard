@@ -6,6 +6,7 @@
 //  • mxCv    — стабільність HRV (коефіцієнт варіації за 7 ночей);
 //  • mxInf   — як змінюється твоя HRV після різних днів і різного сну;
 //  • mxRec   — за скільки ночей HRV повертається після найважчих днів;
+//  • mxDow   — звичайний тиждень: навантаження, сон і HRV за днями тижня, 12 тижнів;
 //  • mxHold  — скільки часу можна тримати задану потужність (модель критичної потужності);
 //  • mxMat   — години на килимі, темп і наступна кругла позначка;
 //  • mxTop   — яку частку рекордної потужності показано за останні 42 дні.
@@ -18,6 +19,13 @@ window.MX = (() => {
   const diff = (a, b) => Math.round((new Date(b + "T12:00:00Z") - new Date(a + "T12:00:00Z")) / 864e5);
 
   const calc = {
+    // середні за днями тижня (0 — понеділок) за останні n днів, без сьогодні; сон і HRV — ніч, що закінчилася цього ранку
+    dow(wr, load, t, n = 84) {
+      const from = add(t, -n), D = Array.from({ length: 7 }, () => ({ l: [], s: [], h: [] }));
+      const R = wr.filter(r => r.date >= from && r.date < t), hm = mean(R.map(r => r.hrv).filter(Boolean)), sm = mean(R.map(r => r.sleepSecs).filter(Boolean));
+      R.forEach(r => { const d = D[(new Date(r.date + "T12:00:00Z").getUTCDay() + 6) % 7]; d.l.push(load[r.date] || 0); if (r.sleepSecs) d.s.push(r.sleepSecs); if (r.hrv) d.h.push((r.hrv / hm - 1) * 100); });
+      return { sleep: sm, days: D.map(d => ({ n: d.l.length, load: mean(d.l), sleep: mean(d.s), ns: d.s.length, hrv: mean(d.h), nh: d.h.length, se: d.h.length > 1 ? sd(d.h) / Math.sqrt(d.h.length) : null })) };
+    },
     // hold днів звичного навантаження, далі cut (0…1) менше; tsb дня — після його тренування
     taper({ ctl, atl, base, cut, hold = 0, days = 35 }) {
       const out = [{ n: 0, ctl, atl, tsb: ctl - atl }];
@@ -156,6 +164,13 @@ window.MX = (() => {
     put("mxRec", `<p class="mx-big">${say}</p><div class="mx-rows">${D.map((x, i) => `<span>${i + 1}-а ніч<br><small>${x.n} ${pl(x.n, "ніч", "ночі", "ночей")}</small></span><div class="mx-div"><i style="left:${x.d < 0 ? 50 + x.d / mx * 48 : 50}%;width:${Math.abs(x.d) / mx * 48}%;--c:${x.d < 0 ? "var(--bad)" : "var(--good)"};opacity:${x.se != null && Math.abs(x.d) > 2 * x.se ? 1 : .45}"></i></div><span class="n">${sg(x.d, 1)}%</span>`).join("")}</div><p class="note">Важкий день тут — навантаження від ${fx(r.cut)}, це верхні 20% твоїх днів із тренуваннями. Бліді смужки — різниця може бути випадковою. Наступні дні теж бувають із тренуваннями, тож це картина твого звичного графіка.</p>`);
   }
 
+  function dow(O) {
+    const r = calc.dow(O.wr, O.loadByDay, O.today.date), D = r.days; if (D.some(x => x.ns < 4)) return put("mxDow", none("Потрібно щонайменше чотири повні тижні з даними про сон."));
+    const N = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"], G = ["понеділок", "вівторок", "середу", "четвер", "п'ятницю", "суботу", "неділю"], ml = Math.max(1, ...D.map(x => x.load)), i = D.reduce((k, x, j) => x.sleep < D[k].sleep ? j : k, 0), gap = Math.round((r.sleep - D[i].sleep) / 60), hs = s => WK.fmtMin(Math.round(s / 60));
+    const say = gap >= 15 ? `Найменше спиш у ніч на <b>${G[i]}</b>: ${hs(D[i].sleep)}, на ${gap} хв менше за своє середнє.` : `Спиш рівно весь тиждень: у середньому <b>${hs(r.sleep)}</b>.`;
+    put("mxDow", `<p class="mx-big">${say}</p><div class="mx-dow" role="table" aria-label="Середнє за днями тижня"><div role="row"><span role="columnheader">День</span><span role="columnheader">Навантаження</span><span role="columnheader">Сон</span><span role="columnheader">HRV</span></div>${D.map((x, j) => `<div role="row"><b role="rowheader">${N[j]}</b><span role="cell"><i style="width:calc((100% - 34px)*${(x.load / ml).toFixed(3)})"></i><em>${fx(x.load)}</em></span><span role="cell"${j === i && gap >= 15 ? ' class="lo"' : ""}>${hs(x.sleep)}</span><span role="cell"${x.nh > 3 && -x.hrv > 2 * x.se ? ' class="lo"' : ""}>${x.nh > 3 ? sg(x.hrv) + "%" : "—"}</span></div>`).join("")}</div><p class="note">Середнє за 12 тижнів. Сон і HRV — ніч, що закінчилася цього ранку: вплив тренування понеділка видно в рядку вівторка. HRV — відхилення від середньої за ці тижні; червоне — навряд чи випадкове.</p>`);
+  }
+
   const dur = s => s < 60 ? `${Math.round(s)} с` : s < 3600 ? `${Math.floor(s / 60)}:${String(Math.round(s % 60) % 60).padStart(2, "0")} хв` : `${fx(s / 3600, 1)} год`;
   let holdP = null;
   function hold(O) {
@@ -192,7 +207,7 @@ window.MX = (() => {
   AUTH.ready.then(() => { const f = () => {
     if (!window.OV?.ready || !$("insights").children.length) return setTimeout(f, 80);
     // помилка в одній картці не зупиняє інші
-    for (const g of [insights, peak, cmp, year, cv, inf, rec, top, hold, mat]) try { g(OV); } catch (e) { console.warn("metrics", g.name, e); }
+    for (const g of [insights, peak, cmp, year, cv, inf, dow, rec, top, hold, mat]) try { g(OV); } catch (e) { console.warn("metrics", g.name, e); }
   }; f(); });
   document.addEventListener("click", e => { const b = e.target.closest?.("[data-cut]"); if (b) { cut = +b.dataset.cut; peak(OV); document.querySelector(`[data-cut="${cut}"]`)?.focus(); } });
   document.addEventListener("change", e => { if (e.target.id !== "mxRace") return; race = e.target.value || null; try { race ? localStorage.setItem("td_race", race) : localStorage.removeItem("td_race"); } catch { } peak(OV); });
