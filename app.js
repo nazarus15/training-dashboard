@@ -501,7 +501,7 @@ function run(W, A, P, G) {
       { type: "line", label: "Години", data: weekKeys.map(w => +(weeks[w].secs / 3600).toFixed(1)), borderColor: css("--ink"), borderWidth: 3, pointRadius: 4.5, pointBorderWidth: 2, pointBorderColor: css("--panel"), pointBackgroundColor: css("--ink"), yAxisID: "h", order: 0, tension: .25 } ] },
       options: { interaction: { mode: "index", intersect: false }, scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, grid, title: { display: true, text: "навантаження" } }, h: { position: "right", grid: { display: false }, min: 0, ticks: { color: css("--ink") }, title: { display: true, text: "год", color: css("--ink") } } } } }; };
 
-  if (gHas.acute) DEF.cAcute = () => { const grid = gridOf(), sh = G.loadHistory.slice(-perDays("cAcute")); return { dates: sh.map(r => r[0]), type: "line", data: { labels: sh.map(r => dShort(r[0])), datasets: [
+  if (gHas.acute) DEF.cAcute = () => { const grid = gridOf(), sh = G.loadHistory.slice(-perDays("cAcute")); return { dates: sh.map(r => r[0]), note: "Зелена смуга — безпечний коридор", type: "line", data: { labels: sh.map(r => dShort(r[0])), datasets: [
       { label: "Мін. коридор", data: sh.map(r => Math.round(r[2] * .8)), borderWidth: 0, pointRadius: 0, fill: false },
       { label: "Макс. коридор", data: sh.map(r => Math.round(r[2] * 1.5)), borderWidth: 0, pointRadius: 0, fill: "-1", backgroundColor: alpha("--good", 0.16) },
       { label: "Хронічне", data: sh.map(r => r[2]), borderColor: css("--accent"), borderWidth: 2, pointRadius: 0, tension: .3 },
@@ -518,7 +518,7 @@ function run(W, A, P, G) {
   DEF.cHrv = () => { const grid = gridOf();
     const hb = G.hrvBaseline;
     const hv = hrvRows.filter(r => r.date >= sinceOf("cHrv")), hp = hv.length > 120 ? 0 : hv.length > 60 ? 2 : 3;
-    return { dates: hv.map(r => r.date), type: "line", data: { labels: hv.map(r => dShort(r.date)), datasets: [
+    return { dates: hv.map(r => r.date), note: hb ? "Зелена смуга — збалансований діапазон Garmin" : "", type: "line", data: { labels: hv.map(r => dShort(r.date)), datasets: [
       { label: "HRV", data: hv.map(r => r.hrv), borderColor: alpha("--accent", 0.6), backgroundColor: css("--accent"), pointRadius: hp, borderWidth: 1, spanGaps: true },
       { label: "HRV 7 дн.", data: hv.map(r => r.hrv7), borderColor: css("--accent-3"), borderWidth: 2.5, pointRadius: 0, tension: .35, spanGaps: true },
       { label: "Пульс спокою", data: hv.map(r => r.rhr), borderColor: css("--bad"), borderWidth: 1.5, pointRadius: hp ? 2 : 0, yAxisID: "r", spanGaps: true, tension: .2 } ] },
@@ -566,7 +566,7 @@ function run(W, A, P, G) {
       const fmtS = s => s < 60 ? s + " с" : s < 3600 ? (s / 60) + " хв" : (s / 3600) + " год";
       return { type: "line", data: { datasets: [
         { label: "Потужність", data: P.curve.map(([s, w]) => ({ x: s, y: w })), borderColor: css("--accent"), backgroundColor: alpha("--accent", 0.12), fill: "origin", pointRadius: 3, borderWidth: 2.5, tension: .25 },
-        ...(ftp ? [{ label: "FTP", data: [{ x: 1, y: ftp }, { x: 5400, y: ftp }], borderColor: css("--accent-2"), borderDash: [6, 4], pointRadius: 0, borderWidth: 1.5 }] : []) ] },
+        ...(ftp ? [{ label: "FTP", data: P.curve.map(([s]) => ({ x: s, y: ftp })), borderColor: css("--accent-2"), borderDash: [6, 4], pointRadius: 0, borderWidth: 1.5 }] : []) ] },
         options: { plugins: { tooltip: { callbacks: { title: it => fmtS(it[0].raw.x), label: c => `${c.raw.y} Вт${wt ? ` · ${(c.raw.y / wt).toFixed(2)} Вт/кг` : ""}` } } }, scales: { x: { type: "logarithmic", min: 1, max: 5400, grid, ticks: { callback: v => [1, 5, 15, 60, 300, 1200, 3600].includes(v) ? fmtS(v) : "" } }, y: { grid, min: 0, title: { display: true, text: "Вт" } } } } };
     };
 

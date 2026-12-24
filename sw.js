@@ -10,7 +10,7 @@
 //    (td_pending_logs для силових, td_planned_queue для Планера).
 // Відповідь з кешу замість мережі позначається заголовком X-TD-Offline і повідомленням сторінці (плашка «Офлайн»).
 try { importScripts("site.config.js"); } catch { }
-const VERSION = "td-2026-12-25b";
+const VERSION = "td-2026-12-25c";
 const SHELL = `${VERSION}-shell`, DATA = `${VERSION}-data`, LIB = "td-lib-1";
 const PAGES = ["./", "index.html", "calendar.html", "planner.html", "strength.html", "records.html", "settings.html", "connect.html", "start.html"];
 const ASSETS = ["ui.css", "workout.css", "auth.js", "exercises.js", "workout.js", "app.js", "datax.js", "export.js", "strength.js", "strength-progress.js", "strength-volume.js",
